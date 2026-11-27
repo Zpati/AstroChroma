@@ -125,7 +125,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
 
   return (
     <aside
-      className={`w-full shrink-0 bg-[#0D1119] border border-slate-800 rounded-lg p-4 flex flex-col gap-4 ${
+      className={`w-full shrink-0 bg-[#0B101B]/85 backdrop-blur-md border border-slate-800/80 rounded-xl p-4 flex flex-col gap-4 shadow-[0_12px_40px_rgba(0,0,0,0.45)] ${
         panelSection === 'right'
           ? 'xl:w-[330px]'
           : panelSection === 'left'

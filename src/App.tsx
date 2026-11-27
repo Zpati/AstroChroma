@@ -608,7 +608,7 @@ export default function App() {
     : 'studio';
 
   return (
-    <div className="min-h-screen bg-[#07090E] text-slate-100 flex flex-col">
+    <div className="min-h-screen astro-ambient-bg text-slate-100 flex flex-col">
       {/* Top Bar Contract Header */}
       <StudioHeader
         activeSection={currentHeaderSection}

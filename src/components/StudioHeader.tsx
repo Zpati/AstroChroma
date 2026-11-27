@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download } from 'lucide-react';
+import { Download, Sparkles } from 'lucide-react';
 
 interface StudioHeaderProps {
   activeSection: 'studio' | 'catalog' | 'guide' | 'header';
@@ -21,23 +21,31 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
   hasImage,
 }) => {
   return (
-    <header className="h-14 border-b border-slate-800 bg-[#080B11] px-6 flex items-center justify-between gap-8 sticky top-0 z-40">
-      {/* Zone 1: Single-element Brand Wordmark */}
+    <header className="h-14 border-b border-slate-800/80 bg-[#070A12]/85 backdrop-blur-md px-6 flex items-center justify-between gap-8 sticky top-0 z-40 shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
+      {/* Zone 1: Brand Emblem & Gradient Wordmark */}
       <button
         onClick={onOpenStudio}
-        className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer hover:text-cyan-300 transition-colors"
+        className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
       >
-        AstroChroma
+        <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-400/20 via-indigo-500/20 to-rose-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_14px_rgba(34,211,238,0.2)] group-hover:border-cyan-300 transition-colors">
+          <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+        </span>
+        <span className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-cyan-300 bg-clip-text text-transparent">
+          AstroChroma
+        </span>
+        <span className="hidden sm:inline-block text-[10px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+          Studio
+        </span>
       </button>
 
-      {/* Zone 2: Clean Single-Line Navigation Links */}
-      <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-400">
+      {/* Zone 2: Pill Navigation Links */}
+      <nav className="hidden md:flex items-center gap-1.5 p-1 rounded-lg bg-[#0B101B]/80 border border-slate-800/80 text-xs font-medium text-slate-400">
         <button
           onClick={onOpenStudio}
-          className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer border-b-2 ${
+          className={`whitespace-nowrap shrink-0 px-3 py-1.5 rounded-md transition-all cursor-pointer ${
             activeSection === 'studio'
-              ? 'text-white border-cyan-400'
-              : 'border-transparent hover:text-slate-100 hover:border-slate-700'
+              ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/30 shadow-[0_0_12px_rgba(34,211,238,0.12)]'
+              : 'border border-transparent hover:text-slate-100 hover:bg-slate-800/60'
           }`}
         >
           Stüdyo
@@ -45,10 +53,10 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
 
         <button
           onClick={onOpenCatalog}
-          className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer border-b-2 ${
+          className={`whitespace-nowrap shrink-0 px-3 py-1.5 rounded-md transition-all cursor-pointer ${
             activeSection === 'catalog'
-              ? 'text-white border-cyan-400'
-              : 'border-transparent hover:text-slate-100 hover:border-slate-700'
+              ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/30 shadow-[0_0_12px_rgba(34,211,238,0.12)]'
+              : 'border border-transparent hover:text-slate-100 hover:bg-slate-800/60'
           }`}
         >
           Teleskop Kataloğu
@@ -56,10 +64,10 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
 
         <button
           onClick={onOpenGuide}
-          className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer border-b-2 ${
+          className={`whitespace-nowrap shrink-0 px-3 py-1.5 rounded-md transition-all cursor-pointer ${
             activeSection === 'guide'
-              ? 'text-white border-cyan-400'
-              : 'border-transparent hover:text-slate-100 hover:border-slate-700'
+              ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/30 shadow-[0_0_12px_rgba(34,211,238,0.12)]'
+              : 'border border-transparent hover:text-slate-100 hover:bg-slate-800/60'
           }`}
         >
           Own.pl Rehberi
@@ -68,22 +76,22 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
         <button
           onClick={onOpenFitsHeader}
           disabled={!hasImage}
-          className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer border-b-2 disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`whitespace-nowrap shrink-0 px-3 py-1.5 rounded-md transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
             activeSection === 'header'
-              ? 'text-white border-cyan-400'
-              : 'border-transparent hover:text-slate-100 hover:border-slate-700'
+              ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/30 shadow-[0_0_12px_rgba(34,211,238,0.12)]'
+              : 'border border-transparent hover:text-slate-100 hover:bg-slate-800/60'
           }`}
         >
           FITS Bilgisi
         </button>
       </nav>
 
-      {/* Zone 3: Single Primary Action CTA */}
+      {/* Zone 3: Primary Action CTA */}
       <div className="shrink-0">
         <button
           onClick={onExport}
           disabled={!hasImage}
-          className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 disabled:bg-slate-800 disabled:text-slate-500 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 rounded-lg transition-all shadow-[0_0_18px_rgba(34,211,238,0.22)] hover:shadow-[0_0_24px_rgba(34,211,238,0.4)] disabled:shadow-none whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Yüksek Kalite İndir</span>

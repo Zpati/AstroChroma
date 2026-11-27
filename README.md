@@ -67,23 +67,22 @@ Tek tıkla otomatik kalibrasyon, yıldız hizalama, palet seçimi ve hazır tele
 
 <div align="center">
 
-<table>
-  <tr>
-    <td align="center" width="240">
-      <a href="https://github.com/Zpati">
-        <img src="https://github.com/Zpati.png" width="96" alt="Zpati" /><br />
-        <sub><b>Zpati</b></sub>
-      </a><br />
-      <sub>Proje Kurucusu &amp; Geliştirici</sub>
-    </td>
-    <td align="center" width="240">
-      <a href="https://github.com/ShinniUwU">
-        <img src="https://github.com/ShinniUwU.png" width="96" alt="ShinniUwU (Hana B.)" /><br />
-        <sub><b>ShinniUwU (Hana B.)</b></sub>
-      </a><br />
-      <sub>Katkıda Bulunan &amp; Geliştirici</sub>
-    </td>
-  </tr>
-</table>
+<a href="https://github.com/Zpati">
+  <img src="https://img.shields.io/badge/Zpati-Proje%20Kurucusu%20%26%20Geli%C5%9Ftirici-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Zpati" />
+</a>
+&nbsp;&nbsp;
+<a href="https://github.com/ShinniUwU">
+  <img src="https://img.shields.io/badge/ShinniUwU%20(Hana%20B.)-Katk%C4%B1da%20Bulunan%20%26%20Geli%C5%9Ftirici-8b5cf6?style=for-the-badge&logo=github&logoColor=white" alt="ShinniUwU (Hana B.)" />
+</a>
+
+<br /><br />
+
+<a href="https://github.com/Zpati">
+  <img src="https://images.weserv.nl/?url=avatars.githubusercontent.com/Zpati?v=4&w=88&h=88&fit=cover&mask=circle" width="88" alt="Zpati" />
+</a>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://github.com/ShinniUwU">
+  <img src="https://images.weserv.nl/?url=avatars.githubusercontent.com/ShinniUwU?v=4&w=88&h=88&fit=cover&mask=circle" width="88" alt="ShinniUwU (Hana B.)" />
+</a>
 
 </div>
