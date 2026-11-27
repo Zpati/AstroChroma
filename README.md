@@ -1,40 +1,63 @@
-# AstroChroma — Derin Uzay & Astrofotografi Görüntü İşleme Stüdyosu
+<div align="center">
 
-**AstroChroma**, Harvard-Smithsonian Center for Astrophysics MicroObservatory (`Own.pl`) teleskop pozlamaları, NASA FITS dosyaları ve standart kamera/telefon gece gökyüzü fotoğraflarını (JPG, PNG, WebP, GIF) gerçek renkli (True-Color RGB) ve bilimsel paletli derin uzay görüntülerine dönüştüren masaüstü ve web uygulamasıdır.
+<img src="docs/images/logo.png" alt="AstroChroma Logo" width="132" />
 
-## Öne Çıkan Özellikler
+# AstroChroma
 
-- **Çoklu Format Desteği:** 16-bit/32-bit FITS (`.fits`, `.fit`, `.fts`) ve RGB/monokrom raster görüntüler (`.jpg`, `.png`, `.webp`, `.gif`).
-- **Otomatik Yıldız Hizalama:** Çoklu kanallar (R, G, B, L) arasında otomatik yıldız tespiti ve hizalama.
-- **Bilimsel Germe & Kalibrasyon:** Arcsinh germe (stretch), arka plan nötralizasyonu, SPCC renk kalibrasyonu ve detay netleştirme.
-- **Palet Modları:** Doğal RGB, Hubble SHO, HOO ve JS9 bilimsel renk haritaları.
-- **Amatör & Uzman Modları:** Hızlı kaydırıcılarla kolay iyileştirme veya FITS başlık inceleme, piksel analizi ve ince ayar araçları.
-- **Tek Dosya Windows `.exe`:** Electron ile çevrimdışı çalışabilen taşınabilir (Portable) masaüstü uygulaması.
+**Derin Uzay & Astrofotografi Renklendirme ve Netleştirme Stüdyosu**  
+*Deep-Space & Astrophotography Color Synthesis and Sharpening Studio*
 
-## Yerel Geliştirme
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0ea5e9?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Zpati/AstroChroma/releases)
+[![Format](https://img.shields.io/badge/FITS%20%7C%20RGB%20%7C%20SHO%20%7C%20HOO-06b6d4?style=for-the-badge)](#ozellikler--features)
+[![User Guide TR](https://img.shields.io/badge/K%C4%B1lavuz-T%C3%BCrk%C3%A7e-10b981?style=for-the-badge)](docs/USER_GUIDE_TR.md)
+[![User Guide EN](https://img.shields.io/badge/Guide-English-6366f1?style=for-the-badge)](docs/USER_GUIDE_EN.md)
 
-**Gereksinimler:** Node.js (v20 veya üzeri önerilir)
+[Türkçe Kullanım Kılavuzu](docs/USER_GUIDE_TR.md) • [English User Guide](docs/USER_GUIDE_EN.md) • [Sürümler / Releases](https://github.com/Zpati/AstroChroma/releases)
 
-```bash
-npm install
-npm run dev
-```
+</div>
 
-Tip kontrolü ve üretim derlemesi için:
+---
 
-```bash
-npm run lint
-npm run build
-```
+## AstroChroma Nedir?
 
-## Windows `.exe` Derleme
+**AstroChroma**, teleskoplardan (örneğin Harvard-Smithsonian *MicroObservatory / Own.pl* ve NASA arşivleri) elde edilen ham **FITS** pozlamalarını ve akıllı telefon/DSLR ile çekilen gece gökyüzü fotoğraflarını tek tıkla gerçek renkli (**True-Color RGB**) veya bilimsel dar bant (**Hubble SHO / HOO**) derin uzay görüntülerine dönüştüren masaüstü uygulamasıdır.
 
-Tek dosya taşınabilir `.exe` paketi oluşturmak için:
+> **AstroChroma** is a standalone desktop studio that transforms raw telescope **FITS** exposures (*MicroObservatory / Own.pl*, NASA archives) and smartphone/DSLR night-sky photos into calibrated **True-Color RGB** or **Hubble SHO / HOO** deep-space images.
 
-```bash
-npm run build:exe
-```
+---
 
-veya Windows'ta doğrudan [`build-exe.bat`](build-exe.bat) dosyasını çalıştırabilirsiniz. Çıktı `release/AstroChroma-1.0.0-Portable.exe` konumunda oluşturulur.
+## Program İçi Görüntüler / Screenshots
 
-Ayrıca `main` dalına her `push` işleminde `.github/workflows/build-pc-exe.yml` üzerinden GitHub Actions otomatik olarak Windows `.exe` derlemesi yapar ve Artifact olarak sunar.
+### 1. NASA Otopilot & Stüdyo Görünümü
+Tek tıkla otomatik kalibrasyon, yıldız hizalama, palet seçimi ve hazır teleskop veri setleri (*M8 Denizkulağı, M42 Avcı, M57 Halka, M51 Girdap, Jüpiter*).
+
+<div align="center">
+  <img src="docs/images/screenshot-sho.png" alt="AstroChroma Otopilot Stüdyo Görünümü" width="100%" />
+</div>
+
+### 2. Uzman Paneli (NASA Pipeline & JS9)
+2B Gradyan Temizliği (ABE), IRAF ZScale otomatik sınırlar, MTF & Arcsinh esnetme, Yıldız Beyaz Dengesi (LinearFit), Richardson-Lucy PSF Deconvolution netleştirme ve SPCC doğrulama raporu.
+
+<div align="center">
+  <img src="docs/images/screenshot-uzman.png" alt="AstroChroma Uzman Paneli Görünümü" width="100%" />
+</div>
+
+---
+
+## Özellikler / Features
+
+| Özellik / Feature | Açıklama | Description |
+| :--- | :--- | :--- |
+| **Çoklu Format Desteği** | 16/32-bit FITS (`.fits`, `.fit`, `.fts`) ve JPG, PNG, WebP, GIF | 16/32-bit FITS and standard JPG, PNG, WebP, GIF support |
+| **Otomatik Yıldız Hizalama** | R / G / B / Hα / O-III / S-II kanallarını yıldızlara göre hizalar | Automatic star-based alignment across multi-filter channels |
+| **NASA SPCC & Gaz Paletleri** | Doğal Gerçek Renk (RGB), Hubble (SHO), Dar Bant (HOO), Monokrom | True-Color RGB, Hubble SHO, Narrowband HOO & Monochrome |
+| **Gelişmiş Netleştirme** | 2B ABE arka plan temizliği, Arcsinh germe, RL PSF Deconvolution | 2D ABE background extraction, Arcsinh stretch, RL Deconvolution |
+| **Bilimsel Analiz Araçları** | Ölçüm halkası, RA/DEC & ADU piksel okuma, önce/sonra karşılaştırma | Measurement ring, RA/DEC & ADU readout, before/after split view |
+| **Kurulumsuz Taşınabilir EXE** | Tek dosya Windows `.exe` ile internet gerektirmeden çevrimdışı çalışır | Single-file portable Windows `.exe`, runs completely offline |
+
+---
+
+## Kullanım Kılavuzları / User Guides
+
+- 🇹🇷 **[Türkçe Kullanım Kılavuzu](docs/USER_GUIDE_TR.md)** — Dosya yükleme, Otopilot kalibrasyonu, Uzman Paneli ayarları ve yüksek kalite dışa aktarma rehberi.
+- 🇬🇧 **[English User Guide](docs/USER_GUIDE_EN.md)** — Step-by-step guide for loading FITS/camera images, Autopilot & Expert controls, and exporting results.
