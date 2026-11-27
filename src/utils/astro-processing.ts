@@ -1125,15 +1125,18 @@ export function processAstronomicalImage(
         const pointExcess = Math.max(0, envS - envW);
         const starRatio = pointExcess / (rRaw + 0.012);
         const starWeight =
-          smoothstep(0.24, 0.62, starRatio) * (1 - 0.6 * smoothstep(0.45, 0.85, sEnv));
+          smoothstep(0.22, 0.58, starRatio) * (1 - 0.6 * smoothstep(0.45, 0.85, sEnv));
+        // Protect bright star PSF wings from being misclassified as brown dust lanes
+        const starHaloGuard = smoothstep(0.08, 0.34, pointExcess / (diffuseRaw + 0.012));
 
         // Dark dust absorption lanes inside extended bright nebulae / galactic disks
         const envWideNorm = Math.max(0, (diffuseRaw - effectiveBlack) * invSpan);
         const dustDeficit =
-          envWideNorm > 0.06 && envWideNorm > rLinNorm
-            ? smoothstep(0.05, 0.34, (envWideNorm - rLinNorm) / (envWideNorm + 0.04)) *
-              smoothstep(0.05, 0.20, envWideNorm) *
-              (1 - starWeight)
+          envWideNorm > 0.08 && envWideNorm > rLinNorm
+            ? smoothstep(0.06, 0.34, (envWideNorm - rLinNorm) / (envWideNorm + 0.04)) *
+              smoothstep(0.08, 0.24, envWideNorm) *
+              (1 - starWeight) *
+              (1 - starHaloGuard)
             : 0;
 
         if (hdrDust > 0.01 && dustDeficit > 0.005) {
@@ -1227,18 +1230,18 @@ export function processAstronomicalImage(
             coreB = 0.44 - coreShift * 0.14;
           } else {
             // NASA SPCC Natural Synthesis:
-            // Outer O/B sapphire arms + Hα crimson-magenta filament highlights + G2V golden core + dark umber dust
-            outerR = outerShift < 0 ? 0.72 + outerShift * 0.22 : 0.72 + outerShift * 0.52;
-            outerG = outerShift < 0 ? 0.88 - outerShift * 0.04 : 0.88 - outerShift * 0.16;
-            outerB = outerShift < 0 ? 1.30 - outerShift * 0.12 : 1.30 - outerShift * 0.36;
+            // Outer O/B sapphire arms + Hα crimson-magenta filament highlights + G2V stellar white-gold core
+            outerR = outerShift < 0 ? 0.68 + outerShift * 0.18 : 0.68 + outerShift * 0.48;
+            outerG = outerShift < 0 ? 0.86 - outerShift * 0.02 : 0.86 - outerShift * 0.16;
+            outerB = outerShift < 0 ? 1.32 - outerShift * 0.10 : 1.32 - outerShift * 0.36;
             // Blend genuine Hα crimson-magenta into bright outer gas ridges
-            outerR = outerR * (1 - haRidge * 0.45) + 1.26 * (haRidge * 0.45);
-            outerG = outerG * (1 - haRidge * 0.45) + 0.64 * (haRidge * 0.45);
-            outerB = outerB * (1 - haRidge * 0.45) + 0.92 * (haRidge * 0.45);
+            outerR = outerR * (1 - haRidge * 0.42) + 1.24 * (haRidge * 0.42);
+            outerG = outerG * (1 - haRidge * 0.42) + 0.66 * (haRidge * 0.42);
+            outerB = outerB * (1 - haRidge * 0.42) + 0.94 * (haRidge * 0.42);
 
-            coreR = 1.22 + coreShift * 0.16;
-            coreG = 0.98 - coreShift * 0.08;
-            coreB = 0.68 - coreShift * 0.26;
+            coreR = coreShift < 0 ? 1.18 + coreShift * 0.18 : 1.18 + coreShift * 0.18;
+            coreG = coreShift < 0 ? 1.00 - coreShift * 0.02 : 1.00 - coreShift * 0.08;
+            coreB = coreShift < 0 ? 0.78 - coreShift * 0.28 : 0.78 - coreShift * 0.24;
           }
 
           let extR = outerR * outerWeight + coreR * coreWeight;
@@ -1246,17 +1249,26 @@ export function processAstronomicalImage(
           let extB = outerB * outerWeight + coreB * coreWeight;
 
           if (dustDeficit > 0.01) {
-            const dMix = dustDeficit * (0.45 + 0.4 * hdrDust);
+            const dMix = dustDeficit * (0.35 + 0.35 * hdrDust);
             extR = extR * (1 - dMix) + dustR * dMix;
             extG = extG * (1 - dMix) + dustG * dMix;
             extB = extB * (1 - dMix) + dustB * dMix;
           }
 
-          const tintR = extR * (1 - starWeight) + starR * starWeight;
-          const tintG = extG * (1 - starWeight) + starG * starWeight;
-          const tintB = extB * (1 - starWeight) + starB * starWeight;
+          let tintR = extR * (1 - starWeight) + starR * starWeight;
+          let tintG = extG * (1 - starWeight) + starG * starWeight;
+          let tintB = extB * (1 - starWeight) + starB * starWeight;
 
-          const mix = chromaMask * Math.min(1.28, satGain * 0.84);
+          // Luminance-preserving normalization so colorization never darkens or muddies the structure
+          const tintLum = 0.299 * tintR + 0.587 * tintG + 0.114 * tintB;
+          if (tintLum > 0.01) {
+            const lumNorm = 1 / tintLum;
+            tintR *= lumNorm;
+            tintG *= lumNorm;
+            tintB *= lumNorm;
+          }
+
+          const mix = chromaMask * Math.min(1.15, satGain * 0.80);
           const invMix = 1 - mix;
           rOut = sL * (invMix + tintR * mix);
           gOut = sL * (invMix + tintG * mix);

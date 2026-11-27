@@ -65,5 +65,25 @@ Tek tıkla otomatik kalibrasyon, yıldız hizalama, palet seçimi ve hazır tele
 
 ## Geliştiriciler / Contributors
 
-- **[Zpati](https://github.com/Zpati)**
-- **[ShinniUwU (Hana B.)](https://github.com/ShinniUwU)**
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center" width="240">
+      <a href="https://github.com/Zpati">
+        <img src="https://github.com/Zpati.png" width="96" alt="Zpati" /><br />
+        <sub><b>Zpati</b></sub>
+      </a><br />
+      <sub>Proje Kurucusu &amp; Geliştirici</sub>
+    </td>
+    <td align="center" width="240">
+      <a href="https://github.com/ShinniUwU">
+        <img src="https://github.com/ShinniUwU.png" width="96" alt="ShinniUwU (Hana B.)" /><br />
+        <sub><b>ShinniUwU (Hana B.)</b></sub>
+      </a><br />
+      <sub>Katkıda Bulunan &amp; Geliştirici</sub>
+    </td>
+  </tr>
+</table>
+
+</div>

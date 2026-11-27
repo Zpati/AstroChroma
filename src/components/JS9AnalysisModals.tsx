@@ -26,13 +26,74 @@ export const JS9AnalysisModals: React.FC<AnalysisModalProps> = ({
 }) => {
   const surfaceCanvasRef = useRef<HTMLCanvasElement>(null);
 
+  const scaleX = processed && rChannel ? processed.width / Math.max(1, rChannel.width) : 1;
+  const scaleY = processed && rChannel ? processed.height / Math.max(1, rChannel.height) : 1;
+
+  const currentX = processed
+    ? hoverPixel
+      ? hoverPixel.x
+      : region
+      ? Math.round(region.x)
+      : Math.round(processed.width / 2)
+    : 0;
+  const currentY = processed
+    ? hoverPixel
+      ? hoverPixel.y
+      : region
+      ? Math.round(region.y)
+      : Math.round(processed.height / 2)
+    : 0;
+
+  // 4. 3D Surface Luminance Plot (Isometric Canvas) — must run before early return
+  useEffect(() => {
+    if (type !== 'surface3d') return;
+    const canvas = surfaceCanvasRef.current;
+    if (!canvas || !processed || !rChannel) return;
+
+    canvas.width = 560;
+    canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#06090F';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const gridW = 32;
+    const gridH = 24;
+    const startX = Math.max(0, currentX - 45);
+    const startY = Math.max(0, currentY - 35);
+    const boxW = Math.min(90, processed.width - startX);
+    const boxH = Math.min(70, processed.height - startY);
+
+    const stepX = boxW / gridW;
+    const stepY = boxH / gridH;
+
+    const isoX = (gx: number, gy: number) => canvas.width / 2 + (gx - gy) * 6.5;
+    const isoY = (gx: number, gy: number, gz: number) => 180 + (gx + gy) * 3.5 - gz * 90;
+
+    // Draw wireframe grid rows
+    ctx.lineWidth = 1;
+    for (let gy = 0; gy < gridH; gy++) {
+      const py = Math.min(processed.height - 1, Math.round(startY + gy * stepY));
+      const srcY = Math.min(rChannel.height - 1, Math.floor(py / scaleY));
+      ctx.beginPath();
+      for (let gx = 0; gx < gridW; gx++) {
+        const px = Math.min(processed.width - 1, Math.round(startX + gx * stepX));
+        const srcX = Math.min(rChannel.width - 1, Math.floor(px / scaleX));
+        const val = rChannel.data[srcY * rChannel.width + srcX] ?? 0;
+
+        const x2d = isoX(gx, gy);
+        const y2d = isoY(gx, gy, val);
+
+        if (gx === 0) ctx.moveTo(x2d, y2d);
+        else ctx.lineTo(x2d, y2d);
+      }
+      ctx.strokeStyle = `rgba(34, 211, 238, ${0.3 + (gy / gridH) * 0.6})`;
+      ctx.stroke();
+    }
+  }, [type, currentX, currentY, processed, rChannel, scaleX, scaleY]);
+
   if (!type || !processed || !rChannel) return null;
-
-  const scaleX = processed.width / Math.max(1, rChannel.width);
-  const scaleY = processed.height / Math.max(1, rChannel.height);
-
-  const currentX = hoverPixel ? hoverPixel.x : region ? Math.round(region.x) : Math.round(processed.width / 2);
-  const currentY = hoverPixel ? hoverPixel.y : region ? Math.round(region.y) : Math.round(processed.height / 2);
 
   // 1. Aperture Photometry Calculation
   const renderPhotometry = () => {
@@ -266,55 +327,6 @@ export const JS9AnalysisModals: React.FC<AnalysisModalProps> = ({
       </div>
     );
   };
-
-  // 4. 3D Surface Luminance Plot (Isometric Canvas)
-  useEffect(() => {
-    if (type !== 'surface3d') return;
-    const canvas = surfaceCanvasRef.current;
-    if (!canvas || !processed || !rChannel) return;
-
-    canvas.width = 560;
-    canvas.height = 300;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.fillStyle = '#06090F';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const gridW = 32;
-    const gridH = 24;
-    const startX = Math.max(0, currentX - 45);
-    const startY = Math.max(0, currentY - 35);
-    const boxW = Math.min(90, processed.width - startX);
-    const boxH = Math.min(70, processed.height - startY);
-
-    const stepX = boxW / gridW;
-    const stepY = boxH / gridH;
-
-    const isoX = (gx: number, gy: number) => canvas.width / 2 + (gx - gy) * 6.5;
-    const isoY = (gx: number, gy: number, gz: number) => 180 + (gx + gy) * 3.5 - gz * 90;
-
-    // Draw wireframe grid rows
-    ctx.lineWidth = 1;
-    for (let gy = 0; gy < gridH; gy++) {
-      const py = Math.min(processed.height - 1, Math.round(startY + gy * stepY));
-      const srcY = Math.min(rChannel.height - 1, Math.floor(py / scaleY));
-      ctx.beginPath();
-      for (let gx = 0; gx < gridW; gx++) {
-        const px = Math.min(processed.width - 1, Math.round(startX + gx * stepX));
-        const srcX = Math.min(rChannel.width - 1, Math.floor(px / scaleX));
-        const val = rChannel.data[srcY * rChannel.width + srcX] ?? 0;
-
-        const x2d = isoX(gx, gy);
-        const y2d = isoY(gx, gy, val);
-
-        if (gx === 0) ctx.moveTo(x2d, y2d);
-        else ctx.lineTo(x2d, y2d);
-      }
-      ctx.strokeStyle = `rgba(34, 211, 238, ${0.3 + (gy / gridH) * 0.6})`;
-      ctx.stroke();
-    }
-  }, [type, currentX, currentY, processed, rChannel]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
