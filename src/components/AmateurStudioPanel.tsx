@@ -40,6 +40,7 @@ interface AmateurStudioPanelProps {
   onOpenRgbWizard: () => void;
   onOpenSpccReport: () => void;
   panelSection?: 'left' | 'right' | 'all';
+  lang?: 'tr' | 'en';
 }
 
 export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
@@ -78,7 +79,9 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
   onOpenRgbWizard,
   onOpenSpccReport,
   panelSection = 'all',
+  lang = 'tr',
 }) => {
+  const isEn = lang === 'en';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDrop = (e: React.DragEvent) => {
@@ -98,26 +101,26 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
   }> = [
     {
       id: 'natural_rgb',
-      title: 'Doğal Gerçek Renk',
-      subtitle: 'Optik RGB ve gerçek yıldız renkleri',
+      title: isEn ? 'Natural True Color' : 'Doğal Gerçek Renk',
+      subtitle: isEn ? 'Optical RGB & true star colors' : 'Optik RGB ve gerçek yıldız renkleri',
       swatch: 'bg-gradient-to-r from-rose-500 via-amber-200 to-sky-400',
     },
     {
       id: 'hubble_sho',
-      title: 'Hubble Paleti (SHO)',
-      subtitle: 'Klasik altın-amber ve turkuaz uzay',
+      title: isEn ? 'Hubble Palette (SHO)' : 'Hubble Paleti (SHO)',
+      subtitle: isEn ? 'Classic gold-amber & turquoise' : 'Klasik altın-amber ve turkuaz uzay',
       swatch: 'bg-gradient-to-r from-amber-500 via-yellow-300 to-cyan-500',
     },
     {
       id: 'narrowband_hoo',
-      title: 'Dar Bant (HOO)',
-      subtitle: 'H-Alfa kızılı ve O-III camgöbeği',
+      title: isEn ? 'Narrowband (HOO)' : 'Dar Bant (HOO)',
+      subtitle: isEn ? 'H-Alpha crimson & O-III cyan' : 'H-Alfa kızılı ve O-III camgöbeği',
       swatch: 'bg-gradient-to-r from-red-600 via-rose-400 to-teal-400',
     },
     {
       id: 'monochrome_zscale',
-      title: 'NASA Monokrom',
-      subtitle: 'IRAF ZScale keskin siyah-beyaz',
+      title: isEn ? 'NASA Monochrome' : 'NASA Monokrom',
+      subtitle: isEn ? 'IRAF ZScale crisp grayscale' : 'IRAF ZScale keskin siyah-beyaz',
       swatch: 'bg-gradient-to-r from-slate-900 via-slate-400 to-white',
     },
   ];
@@ -137,7 +140,9 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
           {/* Header & Mode Switcher */}
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
-          <h2 className="text-sm font-semibold text-white">NASA Otopilot</h2>
+          <h2 className="text-sm font-semibold text-white">
+            {isEn ? 'NASA Autopilot' : 'NASA Otopilot'}
+          </h2>
           <p className="text-xs text-slate-400">RL Deconv · LinearFit · ZScale</p>
         </div>
 
@@ -150,7 +155,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Otopilot
+            {isEn ? 'Autopilot' : 'Otopilot'}
           </button>
           <button
             onClick={() => onModeChange('expert')}
@@ -160,12 +165,12 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Uzman Paneli
+            {isEn ? 'Expert' : 'Uzman Paneli'}
           </button>
         </div>
       </div>
 
-      {/* Separated Top Studio Workspace Switch: Filtreli Çekim vs Siyah-Beyaz Renklendirme */}
+      {/* Separated Top Studio Workspace Switch: Filtered vs Monochrome */}
       <div className="space-y-1.5">
         <div className="grid grid-cols-2 gap-1 p-1 bg-[#07090E] border border-slate-800 rounded-md">
           <button
@@ -177,7 +182,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5 shrink-0" />
-            <span>Filtreli Çekim</span>
+            <span>{isEn ? 'Filtered RGB' : 'Filtreli Çekim'}</span>
           </button>
           <button
             onClick={() => onWorkspaceModeChange('monochrome')}
@@ -188,14 +193,18 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
             }`}
           >
             <Contrast className="w-3.5 h-3.5 shrink-0" />
-            <span>Siyah-Beyaz</span>
+            <span>{isEn ? 'Monochrome' : 'Siyah-Beyaz'}</span>
           </button>
         </div>
 
         <p className="text-[11px] text-slate-400 leading-snug px-0.5">
           {workspaceMode === 'filtered'
-            ? 'Gerçek optik R/G/B veya dar bant gaz filtreleri (S-II 672 · Hα 656 · O-III 501 nm) için spektrofotometrik birleştirme.'
-            : 'Tek kanallı siyah-beyaz (No Filter) çekimlerde 4 katmanlı yıldız, toz, çekirdek ve gaz ayrımıyla gerçekçi renklendirme.'}
+            ? isEn
+              ? 'Spectrophotometric synthesis for optical R/G/B or narrowband filters (S-II 672 · Hα 656 · O-III 501 nm).'
+              : 'Gerçek optik R/G/B veya dar bant gaz filtreleri (S-II 672 · Hα 656 · O-III 501 nm) için spektrofotometrik birleştirme.'
+            : isEn
+              ? '4-layer structural colorization (stars, dust, core, outer gas) for single-channel monochrome exposures.'
+              : 'Tek kanallı siyah-beyaz (No Filter) çekimlerde 4 katmanlı yıldız, toz, çekirdek ve gaz ayrımıyla gerçekçi renklendirme.'}
         </p>
       </div>
 
@@ -205,7 +214,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
         className="w-full py-2.5 px-4 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
       >
         <Sparkles className="w-4 h-4" />
-        <span>Tek Tık NASA Otopilot Kalibrasyonu</span>
+        <span>{isEn ? '1-Click NASA Autopilot Calibration' : 'Tek Tık NASA Otopilot Kalibrasyonu'}</span>
       </button>
 
       {/* Step 1: Load Files or Pick Sample */}
@@ -213,7 +222,11 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
         <div className="flex items-baseline justify-between">
           <h3 className="text-xs font-semibold text-slate-200 tracking-wide">
             {workspaceMode === 'filtered'
-              ? '01. Filtreli R/G/B veya Kamera Verisi'
+              ? isEn
+                ? '01. Filtered R/G/B or Camera Data'
+                : '01. Filtreli R/G/B veya Kamera Verisi'
+              : isEn
+              ? '01. Single-Channel Monochrome Data'
               : '01. Tek Kanal Siyah-Beyaz Veri'}
           </h3>
           <span className="text-[11px] text-slate-500 font-mono">FITS · JPG · PNG</span>
@@ -241,14 +254,24 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
           <Upload className="w-4 h-4 text-cyan-400 mx-auto mb-1.5" />
           <p className="text-xs font-medium text-slate-200">
             {isProcessing
-              ? 'NASA Pipeline işleniyor...'
+              ? isEn
+                ? 'Processing NASA Pipeline...'
+                : 'NASA Pipeline işleniyor...'
               : workspaceMode === 'filtered'
-              ? 'R/G/B veya Hα / O-III / S-II dosyalarını sürükleyin'
+              ? isEn
+                ? 'Drop R/G/B or Hα / O-III / S-II files'
+                : 'R/G/B veya Hα / O-III / S-II dosyalarını sürükleyin'
+              : isEn
+              ? 'Drop a single monochrome FITS / JPG file'
               : 'Tek siyah-beyaz FITS / JPG dosyasını sürükleyin'}
           </p>
           <p className="text-[11px] text-slate-400 mt-1">
             {workspaceMode === 'filtered'
-              ? 'Çoklu filtre FITS veya renkli telefon/DSLR fotoğrafını seçin; yıldızlar otomatik hizalanır.'
+              ? isEn
+                ? 'Select multi-filter FITS or color DSLR/phone photos; stars auto-align.'
+                : 'Çoklu filtre FITS veya renkli telefon/DSLR fotoğrafını seçin; yıldızlar otomatik hizalanır.'
+              : isEn
+              ? 'Single exposure is stretched via ZScale and colorized with a 4-layer model.'
               : 'Tek pozlama veri ZScale ile keskin açılır ve alttan 4 katmanlı toz/gaz modeliyle renklendirilir.'}
           </p>
         </div>
@@ -352,7 +375,11 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-semibold text-slate-200 tracking-wide">
             {workspaceMode === 'filtered'
-              ? '02. Gerçek SPCC & Gaz Paletleri'
+              ? isEn
+                ? '02. SPCC & Gas Palettes'
+                : '02. Gerçek SPCC & Gaz Paletleri'
+              : isEn
+              ? '02. Monochrome Color Palette'
               : '02. Siyah-Beyaz Renklendirme Paleti'}
           </h3>
           {workspaceMode === 'filtered' && (
@@ -360,7 +387,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
               onClick={onOpenRgbWizard}
               className="text-[11px] text-cyan-400 hover:text-cyan-300 underline underline-offset-2 whitespace-nowrap cursor-pointer"
             >
-              3&apos;lü Sihirbaz
+              {isEn ? '3-Filter Wizard' : "3'lü Sihirbaz"}
             </button>
           )}
         </div>
@@ -443,7 +470,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
             className="w-full py-2 px-3 bg-[#080B11] hover:bg-slate-800/80 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
             <Activity className="w-3.5 h-3.5 shrink-0" />
-            <span>NASA SPCC Doğrulama Raporu</span>
+            <span>{isEn ? 'NASA SPCC Verification Report' : 'NASA SPCC Doğrulama Raporu'}</span>
           </button>
         )}
       </section>
@@ -452,7 +479,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
       <section className="space-y-3.5 pt-3 border-t border-slate-800">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-semibold text-slate-200 tracking-wide">
-            03. Süper Çözünürlük & İnce Ayar
+            {isEn ? '03. Super-Resolution & Fine-Tuning' : '03. Süper Çözünürlük & İnce Ayar'}
           </h3>
           <span className="text-[11px] font-mono text-cyan-400 tabular-nums whitespace-nowrap">
             {nativeWidth * upscaleFactor}×{nativeHeight * upscaleFactor}
@@ -489,7 +516,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <label htmlFor="sky-darkness" className="text-slate-300 font-medium">
-              Uzay Karanlığı (ABE + Siyahlık)
+              {isEn ? 'Sky Darkness (ABE + Black)' : 'Uzay Karanlığı (ABE + Siyahlık)'}
             </label>
             <span className="font-mono text-cyan-400 tabular-nums">{skyDarkness}%</span>
           </div>
@@ -508,7 +535,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <label htmlFor="nebula-bright" className="text-slate-300 font-medium">
-              Bulutsu Parlaklığı (ZScale + MTF)
+              {isEn ? 'Nebula Brightness (ZScale + MTF)' : 'Bulutsu Parlaklığı (ZScale + MTF)'}
             </label>
             <span className="font-mono text-cyan-400 tabular-nums">{nebulaBrightness}%</span>
           </div>
@@ -527,7 +554,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <label htmlFor="hdr-dust-contrast" className="text-slate-300 font-medium">
-              Toz Şeridi &amp; HDR Gaz Derinliği
+              {isEn ? 'Dust Lanes & HDR Gas Depth' : 'Toz Şeridi & HDR Gaz Derinliği'}
             </label>
             <span className="font-mono text-amber-300 tabular-nums">
               {Math.round(hdrDustContrast * 100)}%
@@ -549,7 +576,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
             <label htmlFor="detail-sharp" className="text-slate-300 font-medium">
-              Yıldız &amp; Detay Restorasyonu (RL + Detay)
+              {isEn ? 'Star & Detail Restoration (RL)' : 'Yıldız & Detay Restorasyonu (RL + Detay)'}
             </label>
             <span className="font-mono text-cyan-400 tabular-nums">{detailSharpness}%</span>
           </div>

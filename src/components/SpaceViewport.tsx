@@ -38,6 +38,7 @@ interface SpaceViewportProps {
   ) => void;
   onOpenSpccReport?: () => void;
   canvasExportRef?: React.MutableRefObject<HTMLCanvasElement | null>;
+  lang?: 'tr' | 'en';
 }
 
 export const SpaceViewport: React.FC<SpaceViewportProps> = ({
@@ -61,7 +62,9 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
   onOpenAnalysis,
   onOpenSpccReport,
   canvasExportRef,
+  lang = 'tr',
 }) => {
+  const isEn = lang === 'en';
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const baseCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -531,7 +534,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
             title="Ham FITS verisi ile NASA işlenmiş sonucu karşılaştır"
           >
             <Columns className="w-3.5 h-3.5" />
-            <span>Önce / Sonra</span>
+            <span>{isEn ? 'Before / After' : 'Önce / Sonra'}</span>
           </button>
 
           <button
@@ -551,10 +554,10 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
             className={`px-2.5 py-1 text-xs rounded transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               region ? 'bg-slate-800 text-cyan-300 font-medium' : 'text-slate-300 hover:bg-slate-800'
             }`}
-            title="Fotometri ölçüm dairesini aç/kapat"
+            title={isEn ? 'Toggle photometry measurement ring' : 'Fotometri ölçüm dairesini aç/kapat'}
           >
             <CircleDot className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Ölçüm Halkası</span>
+            <span className="hidden sm:inline">{isEn ? 'Aperture Ring' : 'Ölçüm Halkası'}</span>
           </button>
 
           {/* Analysis Menu */}
@@ -564,7 +567,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
               className="px-2.5 py-1 text-xs rounded text-slate-300 hover:bg-slate-800 transition-colors flex items-center gap-1 whitespace-nowrap cursor-pointer"
             >
               <BarChart2 className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Analiz</span>
+              <span>{isEn ? 'Analysis' : 'Analiz'}</span>
               <ChevronDown className="w-3 h-3 opacity-60" />
             </button>
 
@@ -577,7 +580,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
                   }}
                   className="w-full text-left px-3 py-2 text-slate-200 hover:bg-slate-800 hover:text-cyan-300 cursor-pointer"
                 >
-                  Diyafram Fotometrisi (Flux / SNR)
+                  {isEn ? 'Aperture Photometry (Flux / SNR)' : 'Diyafram Fotometrisi (Flux / SNR)'}
                 </button>
                 <button
                   onClick={() => {
@@ -586,7 +589,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
                   }}
                   className="w-full text-left px-3 py-2 text-slate-200 hover:bg-slate-800 hover:text-cyan-300 cursor-pointer"
                 >
-                  Işık Yoğunluğu Kesiti
+                  {isEn ? 'Line Cut Intensity Plot' : 'Işık Yoğunluğu Kesiti'}
                 </button>
                 <button
                   onClick={() => {
@@ -595,7 +598,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
                   }}
                   className="w-full text-left px-3 py-2 text-slate-200 hover:bg-slate-800 hover:text-cyan-300 cursor-pointer"
                 >
-                  3B Yüzey Parlaklık Haritası
+                  {isEn ? '3D Surface Luminance Plot' : '3B Yüzey Parlaklık Haritası'}
                 </button>
                 <button
                   onClick={() => {
@@ -604,7 +607,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
                   }}
                   className="w-full text-left px-3 py-2 text-slate-200 hover:bg-slate-800 hover:text-cyan-300 cursor-pointer"
                 >
-                  Piksel Matrisi Değerleri
+                  {isEn ? 'Pixel Value Matrix (9×9)' : 'Piksel Matrisi Değerleri'}
                 </button>
                 {onOpenSpccReport && (
                   <button
@@ -614,7 +617,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
                     }}
                     className="w-full text-left px-3 py-2 border-t border-slate-800 text-cyan-300 font-medium hover:bg-slate-800 cursor-pointer"
                   >
-                    NASA SPCC Doğrulama Raporu
+                    {isEn ? 'NASA SPCC Verification Report' : 'NASA SPCC Doğrulama Raporu'}
                   </button>
                 )}
               </div>
@@ -660,7 +663,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
             onClick={fitToScreen}
             className="px-2 py-1 text-[11px] font-mono text-slate-300 hover:text-white hover:bg-slate-800 rounded cursor-pointer whitespace-nowrap"
           >
-            Sığdır
+            {isEn ? 'Fit' : 'Sığdır'}
           </button>
 
           <button

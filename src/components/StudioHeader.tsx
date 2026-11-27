@@ -9,6 +9,8 @@ interface StudioHeaderProps {
   onOpenFitsHeader: () => void;
   onExport: () => void;
   hasImage: boolean;
+  lang: 'tr' | 'en';
+  onLangChange: (lang: 'tr' | 'en') => void;
 }
 
 export const StudioHeader: React.FC<StudioHeaderProps> = ({
@@ -19,7 +21,10 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
   onOpenFitsHeader,
   onExport,
   hasImage,
+  lang,
+  onLangChange,
 }) => {
+  const isEn = lang === 'en';
   return (
     <header className="h-14 border-b border-slate-800/80 bg-[#070A12]/85 backdrop-blur-md px-6 flex items-center justify-between gap-8 sticky top-0 z-40 shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
       {/* Zone 1: Brand Emblem & Gradient Wordmark */}
@@ -48,7 +53,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
               : 'border border-transparent hover:text-slate-100 hover:bg-slate-800/60'
           }`}
         >
-          Stüdyo
+          {isEn ? 'Studio' : 'Stüdyo'}
         </button>
 
         <button
@@ -59,7 +64,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
               : 'border border-transparent hover:text-slate-100 hover:bg-slate-800/60'
           }`}
         >
-          Teleskop Kataloğu
+          {isEn ? 'Telescope Catalog' : 'Teleskop Kataloğu'}
         </button>
 
         <button
@@ -70,7 +75,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
               : 'border border-transparent hover:text-slate-100 hover:bg-slate-800/60'
           }`}
         >
-          Own.pl Rehberi
+          {isEn ? 'Own.pl Guide' : 'Own.pl Rehberi'}
         </button>
 
         <button
@@ -82,19 +87,42 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
               : 'border border-transparent hover:text-slate-100 hover:bg-slate-800/60'
           }`}
         >
-          FITS Bilgisi
+          {isEn ? 'FITS Header' : 'FITS Bilgisi'}
         </button>
       </nav>
 
-      {/* Zone 3: Primary Action CTA */}
-      <div className="shrink-0">
+      {/* Zone 3: Language Switcher + Primary Action CTA */}
+      <div className="shrink-0 flex items-center gap-2.5">
+        <div
+          className="flex items-center p-0.5 rounded-lg bg-[#0B101B] border border-slate-800/90 text-[11px] font-mono"
+          role="group"
+          aria-label="Language"
+        >
+          <button
+            onClick={() => onLangChange('tr')}
+            className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+              lang === 'tr' ? 'bg-cyan-500/20 text-cyan-200 font-semibold' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            TR
+          </button>
+          <button
+            onClick={() => onLangChange('en')}
+            className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+              lang === 'en' ? 'bg-cyan-500/20 text-cyan-200 font-semibold' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            EN
+          </button>
+        </div>
+
         <button
           onClick={onExport}
           disabled={!hasImage}
           className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 rounded-lg transition-all shadow-[0_0_18px_rgba(34,211,238,0.22)] hover:shadow-[0_0_24px_rgba(34,211,238,0.4)] disabled:shadow-none whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>Yüksek Kalite İndir</span>
+          <span>{isEn ? 'Export High-Res' : 'Yüksek Kalite İndir'}</span>
         </button>
       </div>
     </header>

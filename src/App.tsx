@@ -37,6 +37,19 @@ import { ExportModal } from './components/ExportModal';
 import { SpccReportModal } from './components/SpccReportModal';
 
 export default function App() {
+  const [lang, setLang] = useState<'tr' | 'en'>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('astrochroma_lang');
+      if (saved === 'en' || saved === 'tr') return saved;
+    }
+    return 'tr';
+  });
+  const handleLangChange = (nextLang: 'tr' | 'en') => {
+    setLang(nextLang);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('astrochroma_lang', nextLang);
+    }
+  };
   const [mode, setMode] = useState<'amateur' | 'expert'>('amateur');
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('filtered');
   const [activePresetId, setActivePresetId] = useState<string>('hubble_lagoon');
@@ -628,6 +641,8 @@ export default function App() {
         }}
         onExport={() => setIsExportOpen(true)}
         hasImage={!!processed}
+        lang={lang}
+        onLangChange={handleLangChange}
       />
 
       {/* Main 3-Column Studio Console */}
@@ -649,6 +664,7 @@ export default function App() {
           {mode === 'amateur' ? (
             <AmateurStudioPanel
               panelSection="left"
+              lang={lang}
               mode={mode}
               onModeChange={setMode}
               workspaceMode={workspaceMode}
@@ -777,6 +793,7 @@ export default function App() {
               }}
               onOpenSpccReport={workspaceMode === 'filtered' ? () => setIsSpccOpen(true) : undefined}
               canvasExportRef={canvasExportRef}
+              lang={lang}
             />
           </div>
 
@@ -784,6 +801,7 @@ export default function App() {
           {mode === 'amateur' && (
             <AmateurStudioPanel
               panelSection="right"
+              lang={lang}
               mode={mode}
               onModeChange={setMode}
               workspaceMode={workspaceMode}
@@ -839,13 +857,13 @@ export default function App() {
         isOpen={isCatalogOpen}
         onClose={() => setIsCatalogOpen(false)}
         onSelectPreset={handleSelectPreset}
-        lang="tr"
+        lang={lang}
       />
 
       <OwnPlGuideModal
         isOpen={isGuideOpen}
         onClose={() => setIsGuideOpen(false)}
-        lang="tr"
+        lang={lang}
         initialTab={guideInitialTab}
         currentR={rChannel}
         currentG={gChannel}
@@ -860,7 +878,7 @@ export default function App() {
         gChannel={gChannel}
         bChannel={bChannel}
         selectedChannel={selectedFitsChannel}
-        lang="tr"
+        lang={lang}
       />
 
       <ExportModal
@@ -873,7 +891,7 @@ export default function App() {
         bChannel={bChannel}
         detectedObjectName={autoResult?.detectedObject}
         settings={settings}
-        lang="tr"
+        lang={lang}
       />
 
       <JS9AnalysisModals
@@ -884,7 +902,7 @@ export default function App() {
         hoverPixel={analysisHoverPixel}
         region={region}
         maxPixelRaw={maxPixelRaw}
-        lang="tr"
+        lang={lang}
       />
 
       <SpccReportModal
