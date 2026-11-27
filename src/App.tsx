@@ -630,8 +630,8 @@ export default function App() {
         hasImage={!!processed}
       />
 
-      {/* Main Asymmetric Split Console */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
+      {/* Main 3-Column Studio Console */}
+      <main className="flex-1 w-full max-w-[1860px] mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         {uploadError && (
           <div className="px-4 py-2.5 bg-rose-950/60 border border-rose-800 rounded-md text-xs text-rose-200 flex items-center justify-between">
             <span>{uploadError}</span>
@@ -644,10 +644,11 @@ export default function App() {
           </div>
         )}
 
-        <div className="flex flex-col lg:flex-row gap-5 items-stretch">
+        <div className="flex flex-col xl:flex-row gap-4 items-start">
           {/* Left Control Rail: Guided Amateur Mode OR Pro Expert JS9 Mode */}
           {mode === 'amateur' ? (
             <AmateurStudioPanel
+              panelSection="left"
               mode={mode}
               onModeChange={setMode}
               workspaceMode={workspaceMode}
@@ -745,41 +746,95 @@ export default function App() {
             />
           )}
 
-          {/* Right Dominant Astronomical Viewport */}
-          <SpaceViewport
-            processed={processed}
-            rChannel={rChannel}
-            gChannel={gChannel}
-            bChannel={bChannel}
-            blinkMode={blinkMode}
-            blinkChannel={blinkChannel}
-            activeColormap={activeColormap}
-            paletteMode={settings.paletteMode}
-            stretchAlgorithm={settings.stretchAlgorithm}
-            lowLimit={lowLimit}
-            highLimit={highLimit}
-            contrast={contrast}
-            bias={bias}
-            maxPixelRaw={maxPixelRaw}
-            region={region}
-            onRegionChange={setRegion}
-            zoom={zoom}
-            onZoomChange={setZoom}
-            onOpenAnalysis={(t, latestHover) => {
-              setAnalysisHoverPixel(latestHover);
-              if (t === 'photometry' && !region && processed) {
-                const rawScale = rChannel ? processed.width / Math.max(1, rChannel.width) : 1;
-                setRegion({
-                  x: Math.round(processed.width / 2),
-                  y: Math.round(processed.height / 2),
-                  radius: Math.round(28 * rawScale),
-                });
+          {/* Center Sticky Astronomical Viewport */}
+          <div className="w-full flex-1 min-w-0 xl:sticky xl:top-18">
+            <SpaceViewport
+              processed={processed}
+              rChannel={rChannel}
+              gChannel={gChannel}
+              bChannel={bChannel}
+              blinkMode={blinkMode}
+              blinkChannel={blinkChannel}
+              activeColormap={activeColormap}
+              paletteMode={settings.paletteMode}
+              stretchAlgorithm={settings.stretchAlgorithm}
+              lowLimit={lowLimit}
+              highLimit={highLimit}
+              contrast={contrast}
+              bias={bias}
+              maxPixelRaw={maxPixelRaw}
+              region={region}
+              onRegionChange={setRegion}
+              zoom={zoom}
+              onZoomChange={setZoom}
+              onOpenAnalysis={(t, latestHover) => {
+                setAnalysisHoverPixel(latestHover);
+                if (t === 'photometry' && !region && processed) {
+                  const rawScale = rChannel ? processed.width / Math.max(1, rChannel.width) : 1;
+                  setRegion({
+                    x: Math.round(processed.width / 2),
+                    y: Math.round(processed.height / 2),
+                    radius: Math.round(28 * rawScale),
+                  });
+                }
+                setAnalysisType(t);
+              }}
+              onOpenSpccReport={workspaceMode === 'filtered' ? () => setIsSpccOpen(true) : undefined}
+              canvasExportRef={canvasExportRef}
+            />
+          </div>
+
+          {/* Right Control Rail in Amateur Mode: Palettes, Super-Resolution & Fine-Tuning */}
+          {mode === 'amateur' && (
+            <AmateurStudioPanel
+              panelSection="right"
+              mode={mode}
+              onModeChange={setMode}
+              workspaceMode={workspaceMode}
+              onWorkspaceModeChange={handleWorkspaceModeChange}
+              onBatchUpload={handleBatchUpload}
+              isProcessing={isProcessing}
+              activePresetId={activePresetId}
+              onSelectPreset={handleSelectPreset}
+              autoResult={autoResult}
+              matchedStarsCount={matchedStarsCount}
+              snrEstimate={processed?.snrEstimate || 0}
+              paletteMode={settings.paletteMode}
+              onSelectPalette={handleSelectPalette}
+              skyDarkness={skyDarkness}
+              onSkyDarknessChange={handleSkyDarknessChange}
+              nebulaBrightness={nebulaBrightness}
+              onNebulaBrightnessChange={handleNebulaBrightnessChange}
+              detailSharpness={detailSharpness}
+              onDetailSharpnessChange={handleDetailSharpnessChange}
+              hdrDustContrast={settings.hdrDustContrast}
+              onHdrDustContrastChange={(hdrDustContrast) =>
+                setSettings((prev) => ({ ...prev, hdrDustContrast }))
               }
-              setAnalysisType(t);
-            }}
-            onOpenSpccReport={workspaceMode === 'filtered' ? () => setIsSpccOpen(true) : undefined}
-            canvasExportRef={canvasExportRef}
-          />
+              upscaleFactor={settings.upscaleFactor}
+              onUpscaleFactorChange={(upscaleFactor) =>
+                setSettings((prev) => ({ ...prev, upscaleFactor }))
+              }
+              nativeWidth={rChannel?.width}
+              nativeHeight={rChannel?.height}
+              onRunAutopilot={handleRunAutopilot}
+              isSingleChannel={workspaceMode === 'monochrome' || (!!rChannel && !gChannel && !bChannel)}
+              hasMultiChannel={!!gChannel && !!bChannel}
+              monoCoreTint={settings.monoCoreTint}
+              onMonoCoreTintChange={(monoCoreTint) =>
+                setSettings((prev) => ({ ...prev, monoCoreTint }))
+              }
+              monoOuterTint={settings.monoOuterTint}
+              onMonoOuterTintChange={(monoOuterTint) =>
+                setSettings((prev) => ({ ...prev, monoOuterTint }))
+              }
+              onOpenRgbWizard={() => {
+                setGuideInitialTab('wizard');
+                setIsGuideOpen(true);
+              }}
+              onOpenSpccReport={() => setIsSpccOpen(true)}
+            />
+          )}
         </div>
       </main>
 

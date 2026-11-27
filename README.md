@@ -53,7 +53,6 @@ Tek tıkla otomatik kalibrasyon, yıldız hizalama, palet seçimi ve hazır tele
 | **NASA SPCC & Gaz Paletleri** | Doğal Gerçek Renk (RGB), Hubble (SHO), Dar Bant (HOO), Monokrom | True-Color RGB, Hubble SHO, Narrowband HOO & Monochrome |
 | **Gelişmiş Netleştirme** | 2B ABE arka plan temizliği, Arcsinh germe, RL PSF Deconvolution | 2D ABE background extraction, Arcsinh stretch, RL Deconvolution |
 | **Bilimsel Analiz Araçları** | Ölçüm halkası, RA/DEC & ADU piksel okuma, önce/sonra karşılaştırma | Measurement ring, RA/DEC & ADU readout, before/after split view |
-| **Kurulumsuz Taşınabilir EXE** | Tek dosya Windows `.exe` ile internet gerektirmeden çevrimdışı çalışır | Single-file portable Windows `.exe`, runs completely offline |
 
 ---
 
@@ -61,3 +60,10 @@ Tek tıkla otomatik kalibrasyon, yıldız hizalama, palet seçimi ve hazır tele
 
 - 🇹🇷 **[Türkçe Kullanım Kılavuzu](docs/USER_GUIDE_TR.md)** — Dosya yükleme, Otopilot kalibrasyonu, Uzman Paneli ayarları ve yüksek kalite dışa aktarma rehberi.
 - 🇬🇧 **[English User Guide](docs/USER_GUIDE_EN.md)** — Step-by-step guide for loading FITS/camera images, Autopilot & Expert controls, and exporting results.
+
+---
+
+## Geliştiriciler / Contributors
+
+- **[Zpati](https://github.com/Zpati)**
+- **[ShinniUwU (Hana B.)](https://github.com/ShinniUwU)**

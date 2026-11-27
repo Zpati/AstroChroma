@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Upload, Sparkles, Check, Layers, Contrast, Monitor, Activity } from 'lucide-react';
+import { Upload, Sparkles, Check, Layers, Contrast, Activity } from 'lucide-react';
 import { PaletteMode, PresetSample, UpscaleFactor, WorkspaceMode } from '../types/astronomy';
 import { PRESET_SAMPLES } from '../utils/synthetic-generator';
 import { AutoCalibrationResult } from '../utils/fits-intelligence';
@@ -38,8 +38,9 @@ interface AmateurStudioPanelProps {
   monoOuterTint: number;
   onMonoOuterTintChange: (val: number) => void;
   onOpenRgbWizard: () => void;
-  onOpenDesktopInfo: () => void;
+  onOpenDesktopInfo?: () => void;
   onOpenSpccReport: () => void;
+  panelSection?: 'left' | 'right' | 'all';
 }
 
 export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
@@ -76,8 +77,8 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
   monoOuterTint,
   onMonoOuterTintChange,
   onOpenRgbWizard,
-  onOpenDesktopInfo,
   onOpenSpccReport,
+  panelSection = 'all',
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -123,8 +124,18 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
   ];
 
   return (
-    <aside className="w-full lg:w-[360px] shrink-0 bg-[#0D1119] border border-slate-800 rounded-lg p-5 flex flex-col gap-5">
-      {/* Header & Mode Switcher */}
+    <aside
+      className={`w-full shrink-0 bg-[#0D1119] border border-slate-800 rounded-lg p-4 flex flex-col gap-4 ${
+        panelSection === 'right'
+          ? 'xl:w-[330px]'
+          : panelSection === 'left'
+          ? 'xl:w-[320px]'
+          : 'lg:w-[360px]'
+      }`}
+    >
+      {(panelSection === 'all' || panelSection === 'left') && (
+        <>
+          {/* Header & Mode Switcher */}
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
           <h2 className="text-sm font-semibold text-white">NASA Otopilot</h2>
@@ -332,9 +343,13 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
           </div>
         )}
       </section>
+        </>
+      )}
 
-      {/* Step 2: NASA & Natural Palette Picker */}
-      <section className="space-y-2.5 pt-3 border-t border-slate-800">
+      {(panelSection === 'all' || panelSection === 'right') && (
+        <>
+          {/* Step 2: NASA & Natural Palette Picker */}
+          <section className={`space-y-2.5 ${panelSection === 'all' ? 'pt-3 border-t border-slate-800' : ''}`}>
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-semibold text-slate-200 tracking-wide">
             {workspaceMode === 'filtered'
@@ -550,18 +565,8 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
           />
         </div>
       </section>
-
-      {/* Subtle PC Single-File .EXE Builder Link */}
-      <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span>Windows Masaüstü</span>
-        <button
-          onClick={onOpenDesktopInfo}
-          className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5 font-medium cursor-pointer whitespace-nowrap"
-        >
-          <Monitor className="w-3.5 h-3.5" />
-          <span>Tek Dosya PC (.exe) Paketi</span>
-        </button>
-      </div>
+        </>
+      )}
     </aside>
   );
 };
