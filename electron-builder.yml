@@ -1,0 +1,19 @@
+appId: com.astrochroma.studio
+productName: AstroChroma
+copyright: AstroChroma Desktop Studio
+directories:
+  output: release
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+asar: true
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+  artifactName: AstroChroma-${version}-Portable.exe
+portable:
+  requestExecutionLevel: user
+compression: maximum

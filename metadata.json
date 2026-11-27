@@ -1,0 +1,6 @@
+{
+  "name": "AstroChroma - MicroObservatory RGB True Color Synthesizer",
+  "description": "Convert Harvard-Smithsonian Center for Astrophysics MicroObservatory (Own.pl) telescope exposures into true-color astronomical images with FITS support, multi-channel RGB calibration, Arcsinh stretch, and automated star alignment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

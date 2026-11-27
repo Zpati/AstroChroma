@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+release/
+coverage/
+.vite/
+.aistudio/
+.DS_Store
+*.log
+*.exe
+.env*
+!.env.example
