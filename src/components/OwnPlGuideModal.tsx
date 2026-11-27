@@ -9,8 +9,6 @@ import {
   Crosshair,
   BookOpen,
   Layers,
-  Monitor,
-  Terminal,
 } from 'lucide-react';
 import { AstroFilter, ImageChannelData, PaletteMode } from '../types/astronomy';
 import { loadAstronomicalFile } from '../utils/image-loader';
@@ -19,7 +17,7 @@ interface OwnPlGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
   lang: 'tr' | 'en';
-  initialTab?: 'guide' | 'wizard' | 'desktop';
+  initialTab?: 'guide' | 'wizard';
   currentR?: ImageChannelData | null;
   currentG?: ImageChannelData | null;
   currentB?: ImageChannelData | null;
@@ -99,7 +97,7 @@ export const OwnPlGuideModal: React.FC<OwnPlGuideModalProps> = ({
   currentB = null,
   onApplyWizardChannels,
 }) => {
-  const [activeTab, setActiveTab] = useState<'guide' | 'wizard' | 'desktop'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'guide' | 'wizard'>(initialTab === 'wizard' ? 'wizard' : 'guide');
   const [slotR, setSlotR] = useState<ImageChannelData | null>(currentR);
   const [slotG, setSlotG] = useState<ImageChannelData | null>(currentG);
   const [slotB, setSlotB] = useState<ImageChannelData | null>(currentB);
@@ -266,62 +264,11 @@ export const OwnPlGuideModal: React.FC<OwnPlGuideModalProps> = ({
             <Layers className="w-3.5 h-3.5" />
             <span>3’lü RGB Eşleştirme Sihirbazı</span>
           </button>
-          <button
-            onClick={() => setActiveTab('desktop')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'desktop'
-                ? 'bg-cyan-400 text-slate-950 font-semibold'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
-            }`}
-          >
-            <Monitor className="w-3.5 h-3.5" />
-            <span>PC Tek .EXE Paketi</span>
-          </button>
         </div>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5 text-sm text-slate-300">
-          {activeTab === 'desktop' ? (
-            <div className="space-y-4">
-              <div className="p-4 bg-[#0D1119] border border-slate-800 rounded-lg space-y-2">
-                <div className="text-sm font-semibold text-white">
-                  Tek Dosya Windows Portable (.exe) Masaüstü Paketi
-                </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  AstroChroma masaüstü yapılandırması (<code className="text-cyan-300">electron/main.cjs</code> ve{' '}
-                  <code className="text-cyan-300">electron-builder.yml</code>), ekstra klasör, kurulum sihirbazı veya yan DLL dosyaları bırakmayan tek parça{' '}
-                  <strong className="text-slate-200 font-mono">AstroChroma-1.0.0-Portable.exe</strong> üretmek üzere ayarlanmıştır.
-                </p>
-              </div>
-
-              <div className="p-4 bg-[#0D1119] border border-slate-800 rounded-lg space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
-                  <Terminal className="w-4 h-4" />
-                  <span>1. Yöntem: Windows Bilgisayarda Tek Tıkla .exe Oluşturma</span>
-                </div>
-                <ol className="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
-                  <li>Projeyi bilgisayarınıza indirin (Windows 10/11, Node.js LTS kurulu).</li>
-                  <li>
-                    Klasör içindeki <code className="text-amber-300 font-mono">build-exe.bat</code> dosyasına çift tıklayın (veya terminalden{' '}
-                    <code className="text-cyan-300 font-mono">npm run build:exe</code> çalıştırın).
-                  </li>
-                  <li>
-                    Derleme bittiğinde <code className="text-emerald-300 font-mono">release\AstroChroma-1.0.0-Portable.exe</code> tek başına oluşur; bu dosyayı USB belleğe veya masaüstüne kopyalayıp doğrudan çalıştırabilirsiniz.
-                  </li>
-                </ol>
-              </div>
-
-              <div className="p-4 bg-[#0D1119] border border-slate-800 rounded-lg space-y-2">
-                <div className="text-xs font-semibold text-slate-200">
-                  2. Yöntem: GitHub Actions Bulut Derleyici
-                </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Projede hazır bulunan <code className="text-cyan-300 font-mono">.github/workflows/build-pc-exe.yml</code> iş akışını GitHub Actions sekmesinden çalıştırarak herhangi bir yerel kurulum yapmadan doğrudan tek dosya{' '}
-                  <strong className="text-slate-200">AstroChroma-Windows-Portable-EXE</strong> paketini indirebilirsiniz.
-                </p>
-              </div>
-            </div>
-          ) : activeTab === 'guide' ? (
+          {activeTab === 'guide' ? (
             <>
               {/* Quick External Link Banner */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-[#0D1119] border border-slate-800 rounded-lg">
@@ -591,19 +538,7 @@ export const OwnPlGuideModal: React.FC<OwnPlGuideModalProps> = ({
 
         {/* Footer */}
         <div className="px-6 py-3.5 border-t border-slate-800 bg-[#0F141F] flex items-center justify-between gap-3">
-          {activeTab === 'desktop' ? (
-            <>
-              <span className="text-[11px] text-slate-400 font-mono">
-                Tek dosya çıktı: AstroChroma-1.0.0-Portable.exe
-              </span>
-              <button
-                onClick={onClose}
-                className="px-3.5 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Kapat
-              </button>
-            </>
-          ) : activeTab === 'guide' ? (
+          {activeTab === 'guide' ? (
             <>
               <span className="text-[11px] text-slate-400 font-mono">
                 Gerçek renkler için 3 ayrı filtre FITS dosyası gerekir

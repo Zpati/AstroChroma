@@ -38,7 +38,6 @@ interface AmateurStudioPanelProps {
   monoOuterTint: number;
   onMonoOuterTintChange: (val: number) => void;
   onOpenRgbWizard: () => void;
-  onOpenDesktopInfo?: () => void;
   onOpenSpccReport: () => void;
   panelSection?: 'left' | 'right' | 'all';
 }

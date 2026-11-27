@@ -128,7 +128,7 @@ export default function App() {
   // Modals
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
-  const [guideInitialTab, setGuideInitialTab] = useState<'guide' | 'wizard' | 'desktop'>('guide');
+  const [guideInitialTab, setGuideInitialTab] = useState<'guide' | 'wizard'>('guide');
   const [isHeaderOpen, setIsHeaderOpen] = useState(false);
   const [selectedFitsChannel, setSelectedFitsChannel] = useState<ImageChannelData | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -691,10 +691,6 @@ export default function App() {
               }
               onOpenRgbWizard={() => {
                 setGuideInitialTab('wizard');
-                setIsGuideOpen(true);
-              }}
-              onOpenDesktopInfo={() => {
-                setGuideInitialTab('desktop');
                 setIsGuideOpen(true);
               }}
               onOpenSpccReport={() => setIsSpccOpen(true)}
