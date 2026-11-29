@@ -581,7 +581,7 @@ function upscaleLanczos3AntiRinging(
 // Multi-Stage Pipeline Caches & Reusable Scratch Buffers (eliminates redundant
 // Hot-Pixel / ABE / RL-Deconv / Lanczos-3 recomputation during slider drags)
 // ============================================================================
-import { buildFaintMap, sampleFaint, faintScale, starColorGains } from './faint-signal';
+import { buildFaintMap, sampleFaint, faintScale, starColorGains, fitSkySurface, FaintMap } from './faint-signal';
 import { removeSensorDefects } from './cosmetic';
 
 interface PreprocessCache {
@@ -617,6 +617,10 @@ interface LinearBaseCache {
   skyResidR: number;
   skyResidG: number;
   skyResidB: number;
+  /** Starless map, pixel noise and object peak of a sky-fitted mono frame */
+  monoFaint: FaintMap | null;
+  monoSigma: number;
+  monoPeak: number;
 }
 
 interface DeconvCache {
@@ -816,7 +820,7 @@ export function processAstronomicalImage(
   const outPixels = outW * outH;
 
   // Stage 0: Preprocess Cache (Hot Pixel Cleaning + Global Sky + 2D ABE Grid)
-  const preprocessKey = `${rChannel.id}|${gChannel.id}|${bChannel.id}|${width}x${height}|${settings.hotPixelFilter}|${settings.autoSkyNeutralize}|${settings.abeEnabled}`;
+  const preprocessKey = `${rChannel.id}|${gChannel.id}|${bChannel.id}|${width}x${height}|${settings.hotPixelFilter}|${settings.autoSkyNeutralize}|${settings.abeEnabled}|${isSingleMono}`;
   if (!cachedPreprocess || cachedPreprocess.key !== preprocessKey) {
     let rData = rChannel.data;
     let gData = gChannel.data;
@@ -875,6 +879,8 @@ export function processAstronomicalImage(
   const abeStr = settings.abeEnabled ? settings.abeStrength : 0;
   const linearBaseKey = `${preprocessKey}|${abeStr.toFixed(2)}|${gAlign.dx},${gAlign.dy},${gAlign.angle}|${bAlign.dx},${bAlign.dy},${bAlign.angle}|${settings.rBgOffset},${settings.gBgOffset},${settings.bBgOffset}|${settings.linearFitBalance}|${(settings.faintBoost ?? 0) > 0}`;
   const deepSky = !isSingleMono && (settings.faintBoost ?? 0) > 0;
+  // Tek kanal FITS: gradyan galaksi sinyalinden buyuk olabilir, gokyuzu polinomla tamamen cikar
+  const monoSkyFit = isSingleMono && settings.abeEnabled && (settings.faintBoost ?? 0) > 0;
 
   if (!cachedLinearBase || cachedLinearBase.key !== linearBaseKey) {
     const gAngleRad = (gAlign.angle * Math.PI) / 180;
@@ -892,6 +898,8 @@ export function processAstronomicalImage(
     const gLin = isSingleMono ? rLin : new Float32Array(numPixels);
     const bLin = isSingleMono ? rLin : new Float32Array(numPixels);
     const borderMask = new Uint8Array(numPixels);
+    const edgeMargin = Math.max(2, Math.round(Math.min(width, height) * 0.016));
+    const skyFit = monoSkyFit ? fitSkySurface(rData, width, height, edgeMargin) : null;
 
     for (let y = 0; y < height; y++) {
       const rowOffset = y * width;
@@ -904,8 +912,8 @@ export function processAstronomicalImage(
 
         // Hizalama sonrasi her kanalda veri olmayan kenarlar ve bozuk sensor satirlari
         let uncovered = false;
-        if (deepSky) {
-          const m = Math.max(2, Math.round(Math.min(width, height) * 0.016));
+        if (deepSky || skyFit) {
+          const m = edgeMargin;
           for (const [sx, sy] of [[x, y], [x - gAlign.dx, y - gAlign.dy], [x - bAlign.dx, y - bAlign.dy]]) {
             if (sx < m || sy < m || sx > width - 1 - m || sy > height - 1 - m) uncovered = true;
           }
@@ -916,7 +924,11 @@ export function processAstronomicalImage(
           continue;
         }
 
-        const localBgR = abeGridR ? sample2DBackground(abeGridR, width, height, x, y) * abeStr : skyR;
+        const localBgR = skyFit
+          ? skyFit.model[idx]
+          : abeGridR
+          ? sample2DBackground(abeGridR, width, height, x, y) * abeStr
+          : skyR;
         rLin[idx] = Math.max(0, rOrig - localBgR - settings.rBgOffset);
 
         if (!isSingleMono) {
@@ -968,6 +980,10 @@ export function processAstronomicalImage(
       }
     }
 
+    const monoFaint = skyFit ? buildFaintMap(rLin, width, height, borderMask) : null;
+    let monoPeak = 0;
+    if (monoFaint) for (let i = 0; i < monoFaint.data.length; i++) monoPeak = Math.max(monoPeak, monoFaint.data[i]);
+
     cachedLinearBase = {
       key: linearBaseKey,
       rLin,
@@ -983,6 +999,9 @@ export function processAstronomicalImage(
       skyResidR,
       skyResidG,
       skyResidB,
+      monoFaint,
+      monoSigma: skyFit ? skyFit.sigma : 0,
+      monoPeak,
     };
   }
 
@@ -997,7 +1016,10 @@ export function processAstronomicalImage(
     skyResidR,
     skyResidG,
     skyResidB,
+    monoFaint,
+    monoSigma,
   } = cachedLinearBase;
+  const monoPeak = Math.max(monoSigma * 3, cachedLinearBase.monoPeak);
 
   // Stage C Cache: Richardson-Lucy PSF Deconvolution
   const rlIters = Math.max(0, Math.min(8, Math.round(settings.deconvIterations || 0)));
@@ -1095,7 +1117,10 @@ export function processAstronomicalImage(
   const finalGainB = settings.bGain * (1 - tNorm * 0.25) * (1 - tintNorm * 0.1) * wbGainB;
 
   const skyAlreadyRemoved = settings.abeEnabled || settings.autoSkyNeutralize;
-  const effectiveBlack = skyAlreadyRemoved
+  // Sky-fitted mono: sky sits at zero, so black clips the noise floor and white follows the object peak
+  const effectiveBlack = monoFaint
+    ? settings.blackPoint + monoSigma * 1.5
+    : skyAlreadyRemoved
     ? settings.blackPoint
     : settings.zscaleEnabled
     ? Math.max(settings.blackPoint, zscaleInfo.z1 * 0.85)
@@ -1103,10 +1128,12 @@ export function processAstronomicalImage(
   const z2PostBg = skyAlreadyRemoved
     ? Math.max(0.16, zscaleInfo.z2 - skyR * 0.85)
     : zscaleInfo.z2;
-  const effectiveWhite = settings.zscaleEnabled
+  const effectiveWhite = monoFaint
+    ? Math.min(settings.whitePoint, effectiveBlack + Math.max(monoSigma * 20, monoPeak * 2.5))
+    : settings.zscaleEnabled
     ? Math.min(settings.whitePoint, z2PostBg)
     : settings.whitePoint;
-  const span = Math.max(0.05, effectiveWhite - effectiveBlack);
+  const span = Math.max(monoFaint ? 1e-4 : 0.05, effectiveWhite - effectiveBlack);
   const invSpan = 1 / span;
 
   const gamma = Math.max(0.15, settings.gamma);
@@ -1182,8 +1209,11 @@ export function processAstronomicalImage(
 
         const pointExcess = Math.max(0, envS - envW);
         const starRatio = pointExcess / (rRaw + 0.012);
-        const starWeight =
-          smoothstep(0.22, 0.58, starRatio) * (1 - 0.6 * smoothstep(0.45, 0.85, sEnv));
+        // Starless level here; a star is where the pixel stands far above it
+        const faint = monoFaint ? Math.max(0, sampleFaint(monoFaint, (x + 0.5) / outW, (y + 0.5) / outH)) : 0;
+        const starWeight = monoFaint
+          ? smoothstep(0.35, 0.7, (rRaw - faint) / (rRaw + 2 * monoSigma))
+          : smoothstep(0.22, 0.58, starRatio) * (1 - 0.6 * smoothstep(0.45, 0.85, sEnv));
         // Protect bright star PSF wings from being misclassified as brown dust lanes
         const starHaloGuard = smoothstep(0.08, 0.34, pointExcess / (diffuseRaw + 0.012));
 
@@ -1246,7 +1276,7 @@ export function processAstronomicalImage(
           bOut = sL;
         } else {
           // 4-Layer Structural Colorization: Stars, Dust Lanes, Core, and Ionized Outer Gas
-          const coreWeight = smoothstep(0.24, 0.64, sEnv);
+          const coreWeight = monoFaint ? smoothstep(0.3, 0.8, faint / monoPeak) : smoothstep(0.24, 0.64, sEnv);
           const outerWeight = 1 - coreWeight;
 
           // Subtle filament ionization ridges (warm Hα rose/crimson knots on bright outer ridge boundaries)
@@ -1256,7 +1286,9 @@ export function processAstronomicalImage(
             smoothstep(0.015, 0.14, Math.max(0, sL - sEnv * 0.85));
 
           // Empty sky stays gray: color only where the wide envelope rises clearly above the sky
-          const objectMask = smoothstep(0.5, 3, (envW - monoSkyLevel) / monoSkyNoise);
+          const objectMask = monoFaint
+            ? smoothstep(1, 3, faint / monoSigma)
+            : smoothstep(0.5, 3, (envW - monoSkyLevel) / monoSkyNoise);
           const chromaMask =
             smoothstep(0.06, 0.21, sL) * (1 - 0.68 * smoothstep(0.88, 0.995, sL)) * objectMask;
           const satGain = Math.max(0.25, Math.min(1.65, sat));
