@@ -1,5 +1,7 @@
 @echo off
 setlocal
+rem "Yonetici olarak calistir" klasoru System32 yapar; komutlar betigin klasorunde calismali
+cd /d "%~dp0"
 title AstroChroma - Tek Dosya PC (.exe) Olusturucu
 
 echo ============================================================
