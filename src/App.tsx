@@ -424,7 +424,9 @@ export default function App() {
     const abeStrength = parseFloat((0.2 + (val / 100) * 1.15).toFixed(2));
     const deep = !!autoResult?.faintBoost;
     const bp = parseFloat((deep ? (Math.max(0, val - 30) / 100) * 0.05 : (val / 100) * 0.14).toFixed(3));
-    setSettings((prev) => ({ ...prev, abeEnabled: !deep && val > 5, abeStrength, blackPoint: bp }));
+    // Derin FITS'te ABE'yi otomatik ayar belirler (galaksi/kume acik, bulutsu kapali)
+    const abeAllowed = deep ? !!autoResult?.abeEnabled : true;
+    setSettings((prev) => ({ ...prev, abeEnabled: abeAllowed && val > 5, abeStrength, blackPoint: bp }));
 
     // Also keep JS9 lowLimit synced if viewing single-channel/colormap
     const nextLow = parseFloat(((val / 100) * maxPixelRaw * 0.28).toFixed(1));
