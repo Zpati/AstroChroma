@@ -2,6 +2,7 @@ import {
   ImageChannelData,
   ChannelAlignment,
   ColorSettings,
+  ObjectCategory,
   PixelInspection,
 } from '../types/astronomy';
 
@@ -232,6 +233,19 @@ function applyMTF(x: number, m: number): number {
   if (Math.abs(m - 0.5) < 0.001) return x;
   return ((m - 1) * x) / ((2 * m - 1) * x - m);
 }
+
+type MonoTone = { outer: [number, number, number]; core: [number, number, number]; ridge: number };
+
+// Dogal paletin tek kanal renk tabani; dis gaz / cekirdek / H-alfa sirt karisimi
+const MONO_NATURAL_TONES: Record<ObjectCategory, MonoTone> = {
+  generic: { outer: [0.68, 0.86, 1.32], core: [1.18, 1.0, 0.78], ridge: 0.42 },
+  galaxy: { outer: [0.84, 0.92, 1.16], core: [1.2, 1.02, 0.74], ridge: 0.22 },
+  planetary_nebula: { outer: [1.3, 0.72, 0.78], core: [0.66, 1.06, 1.1], ridge: 0.3 },
+  nebula: { outer: [1.24, 0.76, 0.84], core: [1.1, 0.98, 0.9], ridge: 0.42 },
+  cluster: { outer: [0.74, 0.88, 1.28], core: [1.04, 1.0, 0.96], ridge: 0 },
+  planet: { outer: [1.02, 1.0, 0.97], core: [1.04, 1.0, 0.94], ridge: 0 },
+  moon: { outer: [1.01, 1.0, 0.98], core: [1.02, 1.0, 0.97], ridge: 0 },
+};
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -1068,6 +1082,10 @@ export function processAstronomicalImage(
 
   const coreShift = Math.max(-1, Math.min(1, settings.monoCoreTint ?? 0));
   const outerShift = Math.max(-1, Math.min(1, settings.monoOuterTint ?? 0));
+  const monoTone = MONO_NATURAL_TONES[settings.monoProfile ?? 'generic'] ?? MONO_NATURAL_TONES.generic;
+  // rStats.skyResid is the 15th percentile, so the sky median sits about one noise unit above it
+  const monoSkyNoise = Math.max(1e-5, rStats.skyNoise);
+  const monoSkyLevel = rStats.skyResid + monoSkyNoise;
 
   // Color temperature & tint
   const tNorm = settings.temperature / 100;
@@ -1237,8 +1255,10 @@ export function processAstronomicalImage(
             (1 - coreWeight * 0.8) *
             smoothstep(0.015, 0.14, Math.max(0, sL - sEnv * 0.85));
 
+          // Empty sky stays gray: color only where the wide envelope rises clearly above the sky
+          const objectMask = smoothstep(0.5, 3, (envW - monoSkyLevel) / monoSkyNoise);
           const chromaMask =
-            smoothstep(0.06, 0.21, sL) * (1 - 0.68 * smoothstep(0.88, 0.995, sL));
+            smoothstep(0.06, 0.21, sL) * (1 - 0.68 * smoothstep(0.88, 0.995, sL)) * objectMask;
           const satGain = Math.max(0.25, Math.min(1.65, sat));
 
           let outerR = 0.72;
@@ -1271,17 +1291,20 @@ export function processAstronomicalImage(
           } else {
             // NASA SPCC Natural Synthesis:
             // Outer O/B sapphire arms + Hα crimson-magenta filament highlights + G2V stellar white-gold core
-            outerR = outerShift < 0 ? 0.68 + outerShift * 0.18 : 0.68 + outerShift * 0.48;
-            outerG = outerShift < 0 ? 0.86 - outerShift * 0.02 : 0.86 - outerShift * 0.16;
-            outerB = outerShift < 0 ? 1.32 - outerShift * 0.10 : 1.32 - outerShift * 0.36;
+            const [oR, oG, oB] = monoTone.outer;
+            const [cR, cG, cB] = monoTone.core;
+            outerR = outerShift < 0 ? oR + outerShift * 0.18 : oR + outerShift * 0.48;
+            outerG = outerShift < 0 ? oG - outerShift * 0.02 : oG - outerShift * 0.16;
+            outerB = outerShift < 0 ? oB - outerShift * 0.10 : oB - outerShift * 0.36;
             // Blend genuine Hα crimson-magenta into bright outer gas ridges
-            outerR = outerR * (1 - haRidge * 0.42) + 1.24 * (haRidge * 0.42);
-            outerG = outerG * (1 - haRidge * 0.42) + 0.66 * (haRidge * 0.42);
-            outerB = outerB * (1 - haRidge * 0.42) + 0.94 * (haRidge * 0.42);
+            const ridgeMix = haRidge * monoTone.ridge;
+            outerR = outerR * (1 - ridgeMix) + 1.24 * ridgeMix;
+            outerG = outerG * (1 - ridgeMix) + 0.66 * ridgeMix;
+            outerB = outerB * (1 - ridgeMix) + 0.94 * ridgeMix;
 
-            coreR = coreShift < 0 ? 1.18 + coreShift * 0.18 : 1.18 + coreShift * 0.18;
-            coreG = coreShift < 0 ? 1.00 - coreShift * 0.02 : 1.00 - coreShift * 0.08;
-            coreB = coreShift < 0 ? 0.78 - coreShift * 0.28 : 0.78 - coreShift * 0.24;
+            coreR = cR + coreShift * 0.18;
+            coreG = coreShift < 0 ? cG - coreShift * 0.02 : cG - coreShift * 0.08;
+            coreB = coreShift < 0 ? cB - coreShift * 0.28 : cB - coreShift * 0.24;
           }
 
           let extR = outerR * outerWeight + coreR * coreWeight;
