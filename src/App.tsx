@@ -79,8 +79,8 @@ export default function App() {
   const alignPendingRef = useRef<boolean>(false);
 
   const applyAlignment = (g: StarAlignResult | null, b: StarAlignResult | null) => {
-    setGAlign({ dx: g?.dx ?? 0, dy: g?.dy ?? 0, angle: 0 });
-    setBAlign({ dx: b?.dx ?? 0, dy: b?.dy ?? 0, angle: 0 });
+    setGAlign({ dx: g?.dx ?? 0, dy: g?.dy ?? 0, angle: g?.angle ?? 0 });
+    setBAlign({ dx: b?.dx ?? 0, dy: b?.dy ?? 0, angle: b?.angle ?? 0 });
     setMatchedStarsCount((g?.matchedStars ?? 0) + (b?.matchedStars ?? 0));
   };
 
