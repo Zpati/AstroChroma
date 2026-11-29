@@ -1110,9 +1110,14 @@ export function processAstronomicalImage(
   const gHistogram = new Array(256).fill(0);
   const bHistogram = new Array(256).fill(0);
 
-  const avgSkyNoise = (rStats.skyNoise + gStats.skyNoise + bStats.skyNoise) / 3;
-  const chromaGateLow = avgSkyNoise * 1.2;
-  const chromaGateHigh = avgSkyNoise * 3.8;
+  // Gate on the noisiest channel after its gain: a strongly boosted channel must not tint the sky
+  const gainedSkyNoise = Math.max(
+    rStats.skyNoise * finalGainR,
+    gStats.skyNoise * finalGainG,
+    bStats.skyNoise * finalGainB
+  );
+  const chromaGateLow = gainedSkyNoise * 1.2;
+  const chromaGateHigh = gainedSkyNoise * 3.8;
   const chromaSpan = Math.max(1e-5, chromaGateHigh - chromaGateLow);
 
   const palMode = settings.paletteMode;
@@ -1491,6 +1496,10 @@ export function processAstronomicalImage(
     const maps = [base.rLin, base.gLin, base.bLin].map((lin) => buildFaintMap(lin, width, height, base.borderMask));
     const gains = [finalGainR, finalGainG, finalGainB];
     const scaleFaint = faintScale(maps, gains);
+    // Inverse-variance weights: the combined significance leans on the cleanest channels
+    const sigmas = maps.map((m) => Math.max(m.sigma, m.noise, 1e-6));
+    const invVar = sigmas.map((s) => 1 / (s * s));
+    const zNorm = Math.sqrt(invVar[0] + invVar[1] + invVar[2]);
     for (let y = 0; y < outH; y++) {
       for (let x = 0; x < outW; x++) {
         const idx = y * outW + x;
@@ -1498,9 +1507,17 @@ export function processAstronomicalImage(
         if (base.borderMask[src]) continue;
         const u = (x + 0.5) / outW;
         const v = (y + 0.5) / outH;
-        let r = (sampleFaint(maps[0], u, v) * gains[0]) / scaleFaint;
-        let g = (sampleFaint(maps[1], u, v) * gains[1]) / scaleFaint;
-        let b = (sampleFaint(maps[2], u, v) * gains[2]) / scaleFaint;
+        const sr = sampleFaint(maps[0], u, v) - maps[0].sky;
+        const sg = sampleFaint(maps[1], u, v) - maps[1].sky;
+        const sb = sampleFaint(maps[2], u, v) - maps[2].sky;
+        const z = (sr * invVar[0] + sg * invVar[1] + sb * invVar[2]) / zNorm;
+        // Only lift signal that clearly stands above the sky; color only where it is strong
+        const gate = smoothstep(2.5, 6, z);
+        if (gate <= 0) continue;
+        const chromaConf = smoothstep(4, 10, z);
+        let r = (Math.max(0, sr) * gains[0]) / scaleFaint;
+        let g = (Math.max(0, sg) * gains[1]) / scaleFaint;
+        let b = (Math.max(0, sb) * gains[2]) / scaleFaint;
         if (palMode === 'hubble_sho') {
           [r, g, b] = [r, g * 0.85 + r * 0.15, b];
         } else if (palMode === 'narrowband_hoo') {
@@ -1509,8 +1526,8 @@ export function processAstronomicalImage(
         if (palMode === 'natural_rgb') g = Math.min(g, (r + b) / 2); // yesil lekeleri bastir
         const mean = (r + g + b) / 3;
         const lum = 0.299 * rFloat[idx] + 0.587 * gFloat[idx] + 0.114 * bFloat[idx];
-        const amount = faintAmt * 0.5 * (1 - smoothstep(0.25, 0.7, lum));
-        const lift = (c: number) => Math.min(1, Math.max(0, mean + (c - mean) * 1.4)) * amount;
+        const amount = faintAmt * 0.5 * (1 - smoothstep(0.25, 0.7, lum)) * gate;
+        const lift = (c: number) => Math.min(1, Math.max(0, mean + (c - mean) * 1.4 * chromaConf)) * amount;
         rFloat[idx] = Math.min(1, rFloat[idx] + lift(r));
         gFloat[idx] = Math.min(1, gFloat[idx] + lift(g));
         bFloat[idx] = Math.min(1, bFloat[idx] + lift(b));
