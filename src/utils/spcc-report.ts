@@ -92,7 +92,8 @@ export interface SpccVerificationReport {
 function resolveSpectralBand(
   slot: 'Red' | 'Green' | 'Blue',
   channel: ImageChannelData | null,
-  settings: ColorSettings
+  settings: ColorSettings,
+  en = false
 ): {
   bandId: FilterBandId;
   bandLabel: string;
@@ -105,6 +106,7 @@ function resolveSpectralBand(
   const rawFilter = (channel?.fitsHeader?.filter || '').toLowerCase();
   const rawName = (channel?.name || '').toLowerCase();
   const combined = `${rawFilter} ${rawName}`;
+  const L = (enText: string, trText: string) => (en ? enText : trText);
 
   if (
     combined.includes('sii') ||
@@ -115,7 +117,7 @@ function resolveSpectralBand(
     return {
       bandId: 'sii_672',
       bandLabel: '[S II] 672.4 nm',
-      ionSpecies: 'Tek İyonize Kükürt',
+      ionSpecies: L('Singly Ionized Sulfur', 'Tek İyonize Kükürt'),
       wavelengthNm: 672.4,
       bandwidthNm: 8,
       strokeColor: '#F59E0B',
@@ -133,7 +135,7 @@ function resolveSpectralBand(
     return {
       bandId: 'ha_656',
       bandLabel: 'Hα 656.3 nm',
-      ionSpecies: 'Balmer Hidrojen-Alfa',
+      ionSpecies: L('Balmer Hydrogen-Alpha', 'Balmer Hidrojen-Alfa'),
       wavelengthNm: 656.3,
       bandwidthNm: 7,
       strokeColor: '#F43F5E',
@@ -151,7 +153,7 @@ function resolveSpectralBand(
     return {
       bandId: 'oiii_501',
       bandLabel: '[O III] 500.7 nm',
-      ionSpecies: 'Çift İyonize Oksijen',
+      ionSpecies: L('Doubly Ionized Oxygen', 'Çift İyonize Oksijen'),
       wavelengthNm: 500.7,
       bandwidthNm: 8,
       strokeColor: '#22D3EE',
@@ -163,7 +165,7 @@ function resolveSpectralBand(
     return {
       bandId: 'hb_486',
       bandLabel: 'Hβ 486.1 nm',
-      ionSpecies: 'Balmer Hidrojen-Beta',
+      ionSpecies: L('Balmer Hydrogen-Beta', 'Balmer Hidrojen-Beta'),
       wavelengthNm: 486.1,
       bandwidthNm: 10,
       strokeColor: '#38BDF8',
@@ -177,7 +179,7 @@ function resolveSpectralBand(
       return {
         bandId: 'sii_672',
         bandLabel: '[S II] 672.4 nm (SHO-R)',
-        ionSpecies: 'İyonize Kükürt Kanalı',
+        ionSpecies: L('Ionized Sulfur Channel', 'İyonize Kükürt Kanalı'),
         wavelengthNm: 672.4,
         bandwidthNm: 8,
         strokeColor: '#F59E0B',
@@ -188,7 +190,7 @@ function resolveSpectralBand(
       return {
         bandId: 'ha_656',
         bandLabel: 'Hα 656.3 nm (SHO-G)',
-        ionSpecies: 'Hidrojen-Alfa Kanalı',
+        ionSpecies: L('Hydrogen-Alpha Channel', 'Hidrojen-Alfa Kanalı'),
         wavelengthNm: 656.3,
         bandwidthNm: 7,
         strokeColor: '#10B981',
@@ -198,7 +200,7 @@ function resolveSpectralBand(
     return {
       bandId: 'oiii_501',
       bandLabel: '[O III] 500.7 nm (SHO-B)',
-      ionSpecies: 'Çift İyonize Oksijen Kanalı',
+      ionSpecies: L('Doubly Ionized Oxygen Channel', 'Çift İyonize Oksijen Kanalı'),
       wavelengthNm: 500.7,
       bandwidthNm: 8,
       strokeColor: '#22D3EE',
@@ -211,7 +213,7 @@ function resolveSpectralBand(
       return {
         bandId: 'ha_656',
         bandLabel: 'Hα 656.3 nm (HOO-R)',
-        ionSpecies: 'Hidrojen-Alfa Salma',
+        ionSpecies: L('Hydrogen-Alpha Emission', 'Hidrojen-Alfa Salma'),
         wavelengthNm: 656.3,
         bandwidthNm: 7,
         strokeColor: '#F43F5E',
@@ -221,7 +223,7 @@ function resolveSpectralBand(
     return {
       bandId: 'oiii_501',
       bandLabel: slot === 'Green' ? '[O III] 500.7 nm (HOO-G)' : '[O III] 500.7 nm (HOO-B)',
-      ionSpecies: 'Çift İyonize Oksijen',
+      ionSpecies: L('Doubly Ionized Oxygen', 'Çift İyonize Oksijen'),
       wavelengthNm: 500.7,
       bandwidthNm: 8,
       strokeColor: slot === 'Green' ? '#2DD4BF' : '#38BDF8',
@@ -232,8 +234,8 @@ function resolveSpectralBand(
   if (slot === 'Red') {
     return {
       bandId: 'red_640',
-      bandLabel: 'Optik Red (~640 nm)',
-      ionSpecies: 'Bessell R / Hα Geçişi',
+      bandLabel: L('Optical Red (~640 nm)', 'Optik Red (~640 nm)'),
+      ionSpecies: L('Bessell R / Hα Passband', 'Bessell R / Hα Geçişi'),
       wavelengthNm: 640,
       bandwidthNm: 75,
       strokeColor: '#FB7185',
@@ -243,8 +245,8 @@ function resolveSpectralBand(
   if (slot === 'Green') {
     return {
       bandId: 'green_540',
-      bandLabel: 'Optik Green (~540 nm)',
-      ionSpecies: 'Johnson V / [O III] Bölgesi',
+      bandLabel: L('Optical Green (~540 nm)', 'Optik Green (~540 nm)'),
+      ionSpecies: L('Johnson V / [O III] Region', 'Johnson V / [O III] Bölgesi'),
       wavelengthNm: 540,
       bandwidthNm: 70,
       strokeColor: '#34D399',
@@ -253,8 +255,8 @@ function resolveSpectralBand(
   }
   return {
     bandId: 'blue_450',
-    bandLabel: 'Optik Blue (~450 nm)',
-    ionSpecies: 'Johnson B / Genç O-B Yıldızları',
+    bandLabel: L('Optical Blue (~450 nm)', 'Optik Blue (~450 nm)'),
+    ionSpecies: L('Johnson B / Young O-B Stars', 'Johnson B / Genç O-B Yıldızları'),
     wavelengthNm: 450,
     bandwidthNm: 72,
     strokeColor: '#38BDF8',
@@ -304,6 +306,7 @@ export function buildSpccVerificationReport(params: {
   bAlign: ChannelAlignment;
   matchedStarsCount: number;
   objectName: string;
+  lang?: 'tr' | 'en';
 }): SpccVerificationReport {
   const {
     rChannel,
@@ -315,7 +318,10 @@ export function buildSpccVerificationReport(params: {
     bAlign,
     matchedStarsCount,
     objectName,
+    lang = 'tr',
   } = params;
+  const en = lang === 'en';
+  const L = (enText: string, trText: string) => (en ? enText : trText);
 
   const isTrueMultiFilter = !!(gChannel && bChannel) && !settings.forceSingleMono;
   const slots: Array<{
@@ -329,11 +335,11 @@ export function buildSpccVerificationReport(params: {
   ];
 
   const channels: SpectralChannelMetric[] = slots.map(({ slot, ch, gain }) => {
-    const band = resolveSpectralBand(slot, ch, settings);
+    const band = resolveSpectralBand(slot, ch, settings, en);
     const stats = ch ? computeChannelStats(ch.data) : { skyBg: 0, noiseSigma: 0.005, snr: 0 };
     return {
       slot,
-      channelName: ch?.name || 'Tek Kanal (Klon)',
+      channelName: ch?.name || L('Single Channel (clone)', 'Tek Kanal (Klon)'),
       bandId: band.bandId,
       bandLabel: band.bandLabel,
       ionSpecies: band.ionSpecies,
@@ -552,46 +558,55 @@ export function buildSpccVerificationReport(params: {
   const checks: SpccCheckItem[] = [
     {
       id: 'spectral_bands',
-      title: 'Spektral Filtre & Dalga Boyu Çözümlemesi',
+      title: L('Spectral Filter & Wavelength Resolution', 'Spektral Filtre & Dalga Boyu Çözümlemesi'),
       detail: `${channels[0].bandLabel} · ${channels[1].bandLabel} · ${channels[2].bandLabel}`,
       status: isTrueMultiFilter ? 'pass' : 'warn',
-      statusLabel: isTrueMultiFilter ? 'Doğrulandı (3 Bant)' : 'Tek Kanal Eşleştirme',
+      statusLabel: isTrueMultiFilter ? L('Verified (3 bands)', 'Doğrulandı (3 Bant)') : L('Single-Channel Mapping', 'Tek Kanal Eşleştirme'),
     },
     {
       id: 'planck_stars',
-      title: 'Planck Yıldız Locusu & G2V Beyaz Referansı',
+      title: L('Planck Star Locus & G2V White Reference', 'Planck Yıldız Locusu & G2V Beyaz Referansı'),
       detail:
         detectedStars.length > 0
-          ? `${detectedStars.length} yıldız örneklendi · Ort. ${meanStarTempK} K (Δ(B−V) ${g2vDeviationIndex})`
-          : 'Katalog / Sensör spektral beyaz nokta modeli uygulandı',
+          ? L(
+              `${detectedStars.length} stars sampled · Avg. ${meanStarTempK} K (Δ(B−V) ${g2vDeviationIndex})`,
+              `${detectedStars.length} yıldız örneklendi · Ort. ${meanStarTempK} K (Δ(B−V) ${g2vDeviationIndex})`
+            )
+          : L('Catalog / sensor spectral white point model applied', 'Katalog / Sensör spektral beyaz nokta modeli uygulandı'),
       status: g2vDeviationIndex <= 0.28 || settings.linearFitBalance ? 'pass' : 'warn',
       statusLabel:
         g2vDeviationIndex <= 0.28 || settings.linearFitBalance
-          ? 'Kalibre Edildi'
-          : 'Sapma Tespit Edildi',
+          ? L('Calibrated', 'Kalibre Edildi')
+          : L('Deviation Detected', 'Sapma Tespit Edildi'),
     },
     {
       id: 'sky_neutral',
-      title: 'Uzay Arka Planı Spektral Nötrlüğü (ABE)',
-      detail: `Ortalama Sky RGB (${Math.round(skyMeanR)}, ${Math.round(skyMeanG)}, ${Math.round(skyMeanB)}) · RMS Yayılım: ${skyRmsAdu.toFixed(1)} ADU`,
+      title: L('Sky Background Spectral Neutrality (ABE)', 'Uzay Arka Planı Spektral Nötrlüğü (ABE)'),
+      detail: `${L('Mean sky RGB', 'Ortalama Sky RGB')} (${Math.round(skyMeanR)}, ${Math.round(skyMeanG)}, ${Math.round(skyMeanB)}) · ${L('RMS spread', 'RMS Yayılım')}: ${skyRmsAdu.toFixed(1)} ADU`,
       status: skyRmsAdu <= 4.5 ? 'pass' : 'warn',
-      statusLabel: skyRmsAdu <= 4.5 ? 'Nötr Arka Plan' : 'Renk Kayması Mevcut',
+      statusLabel: skyRmsAdu <= 4.5 ? L('Neutral Background', 'Nötr Arka Plan') : L('Color Cast Present', 'Renk Kayması Mevcut'),
     },
     {
       id: 'hdr_clipping',
-      title: 'Çekirdek & HDR Doygunluk Koruma Sınırı',
-      detail: `Doygunlaşan piksel oranı: %${clippedHighlightPct.toFixed(2)} (Eşik < %2.00)`,
+      title: L('Core & HDR Saturation Protection', 'Çekirdek & HDR Doygunluk Koruma Sınırı'),
+      detail: L(
+        `Saturated pixels: ${clippedHighlightPct.toFixed(2)}% (limit < 2.00%)`,
+        `Doygunlaşan piksel oranı: %${clippedHighlightPct.toFixed(2)} (Eşik < %2.00)`
+      ),
       status: clippedHighlightPct < 2.0 ? 'pass' : 'warn',
-      statusLabel: clippedHighlightPct < 2.0 ? 'HDR Korundu' : 'Yüksek Parlaklık Kırpılması',
+      statusLabel: clippedHighlightPct < 2.0 ? L('HDR Preserved', 'HDR Korundu') : L('Highlight Clipping', 'Yüksek Parlaklık Kırpılması'),
     },
     {
       id: 'alignment',
-      title: 'Alt-Piksel Optik Kanal Hizalama',
+      title: L('Sub-Pixel Channel Alignment', 'Alt-Piksel Optik Kanal Hizalama'),
       detail: isSingleSensor
-        ? 'Tek sensörlü RGB / hizalı referans karesi'
-        : `G kayma: ${gShiftPx} px · B kayma: ${bShiftPx} px · ${matchedStarsCount} yıldız kilitli`,
+        ? L('Single-sensor RGB / aligned reference frame', 'Tek sensörlü RGB / hizalı referans karesi')
+        : L(
+            `G shift: ${gShiftPx} px · B shift: ${bShiftPx} px · ${matchedStarsCount} stars locked`,
+            `G kayma: ${gShiftPx} px · B kayma: ${bShiftPx} px · ${matchedStarsCount} yıldız kilitli`
+          ),
       status: 'pass',
-      statusLabel: isSingleSensor ? 'Tek Sensör' : 'Kilitlendi',
+      statusLabel: isSingleSensor ? L('Single Sensor', 'Tek Sensör') : L('Locked', 'Kilitlendi'),
     },
   ];
 
@@ -599,13 +614,13 @@ export function buildSpccVerificationReport(params: {
     settings.paletteMode === 'hubble_sho'
       ? 'Hubble SHO (S-II / Hα / O-III)'
       : settings.paletteMode === 'narrowband_hoo'
-      ? 'Dar Bant HOO (Hα / O-III)'
+      ? L('Narrowband HOO (Hα / O-III)', 'Dar Bant HOO (Hα / O-III)')
       : settings.paletteMode === 'monochrome_zscale'
-      ? 'Monokrom ZScale'
-      : 'Yıldıza Göre RGB';
+      ? L('Monochrome ZScale', 'Monokrom ZScale')
+      : L('Star-Based RGB', 'Yıldıza Göre RGB');
 
   return {
-    generatedAt: new Date().toLocaleTimeString('tr-TR', {
+    generatedAt: new Date().toLocaleTimeString(en ? 'en-US' : 'tr-TR', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',

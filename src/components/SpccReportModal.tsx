@@ -21,6 +21,7 @@ interface SpccReportModalProps {
   matchedStarsCount: number;
   objectName: string;
   onApplySpccFix: (patch: Partial<ColorSettings>) => void;
+  lang?: 'tr' | 'en';
 }
 
 export const SpccReportModal: React.FC<SpccReportModalProps> = ({
@@ -36,7 +37,9 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
   matchedStarsCount,
   objectName,
   onApplySpccFix,
+  lang = 'tr',
 }) => {
+  const isEn = lang === 'en';
   const [appliedFix, setAppliedFix] = useState(false);
 
   const report = useMemo(() => {
@@ -51,6 +54,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
       bAlign,
       matchedStarsCount,
       objectName,
+      lang,
     });
   }, [
     isOpen,
@@ -63,6 +67,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
     bAlign,
     matchedStarsCount,
     objectName,
+    lang,
   ]);
 
   if (!isOpen || !report) return null;
@@ -101,7 +106,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `spcc_dogrulama_${objectName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.json`;
+    a.download = `${isEn ? 'spcc_report' : 'spcc_dogrulama'}_${objectName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -115,21 +120,21 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-800 bg-[#0F141F]">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-white truncate">
-              Renk Dengesi Raporu (görüntüden tahmin, katalog kalibrasyonu değildir)
+              {isEn ? 'Color Balance Report (estimated from the image, not a catalog calibration)' : 'Renk Dengesi Raporu (görüntüden tahmin, katalog kalibrasyonu değildir)'}
             </h2>
             <p className="text-xs text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-2">
               <span className="text-cyan-300">{report.objectName}</span>
               <span aria-hidden="true">·</span>
               <span>{report.paletteModeLabel}</span>
               <span aria-hidden="true">·</span>
-              <span>Ölçüm {report.generatedAt}</span>
+              <span>{isEn ? 'Measured' : 'Ölçüm'} {report.generatedAt}</span>
             </p>
           </div>
 
           <button
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
-            aria-label="Kapat"
+            aria-label={isEn ? 'Close' : 'Kapat'}
           >
             <X className="w-4 h-4" />
           </button>
@@ -140,27 +145,27 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
           {/* Quantitative Telemetry Strip (tabular-nums, unboxed hairline grid) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 bg-[#0D1119] border border-slate-800 rounded-lg">
-              <div className="text-[11px] text-slate-400">Doğrulanan Kriter</div>
+              <div className="text-[11px] text-slate-400">{isEn ? 'Checks Passed' : 'Doğrulanan Kriter'}</div>
               <div className="text-xl font-mono font-bold text-white tabular-nums mt-1">
                 {passCount} / {report.checks.length}
               </div>
               <div className="text-[11px] text-emerald-400 mt-0.5 font-mono">
-                {passCount === report.checks.length ? 'Nominal Kalibrasyon' : 'İnce Ayar Önerilir'}
+                {passCount === report.checks.length ? (isEn ? 'Nominal Calibration' : 'Nominal Kalibrasyon') : (isEn ? 'Fine-Tuning Suggested' : 'İnce Ayar Önerilir')}
               </div>
             </div>
 
             <div className="p-3 bg-[#0D1119] border border-slate-800 rounded-lg">
-              <div className="text-[11px] text-slate-400">Planck Yıldız Ortalaması</div>
+              <div className="text-[11px] text-slate-400">{isEn ? 'Planck Star Average' : 'Planck Yıldız Ortalaması'}</div>
               <div className="text-xl font-mono font-bold text-amber-300 tabular-nums mt-1">
                 {report.meanStarTempK} <span className="text-xs font-normal text-slate-400">K</span>
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5 font-mono tabular-nums">
-                G2V Sapma Δ(B−V): {report.g2vDeviationIndex}
+                {isEn ? 'G2V deviation' : 'G2V Sapma'} Δ(B−V): {report.g2vDeviationIndex}
               </div>
             </div>
 
             <div className="p-3 bg-[#0D1119] border border-slate-800 rounded-lg">
-              <div className="text-[11px] text-slate-400">Hα / [O III] Akı Oranı</div>
+              <div className="text-[11px] text-slate-400">{isEn ? 'Hα / [O III] Flux Ratio' : 'Hα / [O III] Akı Oranı'}</div>
               <div className="text-xl font-mono font-bold text-cyan-300 tabular-nums mt-1">
                 {report.haToOiiiRatio.toFixed(2)}×
               </div>
@@ -170,13 +175,15 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
             </div>
 
             <div className="p-3 bg-[#0D1119] border border-slate-800 rounded-lg">
-              <div className="text-[11px] text-slate-400">Sky Nötrlük Yayılımı</div>
+              <div className="text-[11px] text-slate-400">{isEn ? 'Sky Neutrality Spread' : 'Sky Nötrlük Yayılımı'}</div>
               <div className="text-xl font-mono font-bold text-white tabular-nums mt-1">
                 {report.skyNeutralityRmsAdu.toFixed(1)}{' '}
                 <span className="text-xs font-normal text-slate-400">ADU</span>
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5 font-mono tabular-nums">
-                Kırpılan Çekirdek: %{report.clippedHighlightPct.toFixed(2)}
+                {isEn
+                  ? `Clipped core: ${report.clippedHighlightPct.toFixed(2)}%`
+                  : `Kırpılan Çekirdek: %${report.clippedHighlightPct.toFixed(2)}`}
               </div>
             </div>
           </div>
@@ -187,7 +194,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
             <div className="lg:col-span-7 p-4 bg-[#0D1119] border border-slate-800 rounded-lg space-y-2.5">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold text-white">
-                  Spektral Filtre Geçiş Bantları (400 – 720 nm)
+                  {isEn ? 'Spectral Filter Passbands (400 – 720 nm)' : 'Spektral Filtre Geçiş Bantları (400 – 720 nm)'}
                 </h3>
                 <span className="text-[11px] font-mono text-slate-400">
                   Hα 656.3 · [O III] 500.7 · [S II] 672.4 nm
@@ -276,10 +283,10 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
             <div className="lg:col-span-5 p-4 bg-[#0D1119] border border-slate-800 rounded-lg space-y-2.5">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold text-white">
-                  Yıldız Sıcaklık Dağılımı (Planck B−V)
+                  {isEn ? 'Star Temperature Distribution (Planck B−V)' : 'Yıldız Sıcaklık Dağılımı (Planck B−V)'}
                 </h3>
                 <span className="text-[11px] font-mono text-amber-300 tabular-nums">
-                  {report.detectedStars.length} yıldız
+                  {report.detectedStars.length} {isEn ? 'stars' : 'yıldız'}
                 </span>
               </div>
 
@@ -346,7 +353,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
                   fontSize="8.5"
                   fontFamily="JetBrains Mono, monospace"
                 >
-                  O/B Mavi
+                  {isEn ? 'O/B Blue' : 'O/B Mavi'}
                 </text>
                 <text
                   x={toBvX(0.65)}
@@ -366,7 +373,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
                   fontSize="8.5"
                   fontFamily="JetBrains Mono, monospace"
                 >
-                  K/M Turuncu
+                  {isEn ? 'K/M Orange' : 'K/M Turuncu'}
                 </text>
               </svg>
 
@@ -384,12 +391,12 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
             <table className="w-full text-left font-mono text-[11px] tabular-nums">
               <thead className="bg-[#0F141F] border-b border-slate-800 text-slate-400">
                 <tr>
-                  <th className="py-2.5 px-3">Kanal</th>
-                  <th className="py-2.5 px-3">Tanımlanan Filtre / Gaz</th>
-                  <th className="py-2.5 px-3">Dalga Boyu</th>
-                  <th className="py-2.5 px-3">Pozlama</th>
+                  <th className="py-2.5 px-3">{isEn ? 'Channel' : 'Kanal'}</th>
+                  <th className="py-2.5 px-3">{isEn ? 'Detected Filter / Gas' : 'Tanımlanan Filtre / Gaz'}</th>
+                  <th className="py-2.5 px-3">{isEn ? 'Wavelength' : 'Dalga Boyu'}</th>
+                  <th className="py-2.5 px-3">{isEn ? 'Exposure' : 'Pozlama'}</th>
                   <th className="py-2.5 px-3">SNR</th>
-                  <th className="py-2.5 px-3">Kazanç</th>
+                  <th className="py-2.5 px-3">{isEn ? 'Gain' : 'Kazanç'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70 bg-[#0D1119]">
@@ -415,7 +422,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
           {/* Verification Checklist (Text-first semantic checks) */}
           <div className="space-y-2">
             <h3 className="text-xs font-semibold text-slate-200">
-              Spektrofotometrik Doğrulama Kontrolleri
+              {isEn ? 'Spectrophotometric Checks' : 'Spektrofotometrik Doğrulama Kontrolleri'}
             </h3>
             <div className="divide-y divide-slate-800/80 border border-slate-800 rounded-lg bg-[#0D1119]">
               {report.checks.map((item) => (
@@ -451,7 +458,11 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
         <div className="px-6 py-3.5 border-t border-slate-800 bg-[#0F141F] flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-slate-400 font-mono">
             {appliedFix
-              ? 'Yıldıza göre renk dengesi düzeltme kazançları aktif görüntüye uygulandı.'
+              ? isEn
+                ? 'Star-based color balance gains were applied to the current image.'
+                : 'Yıldıza göre renk dengesi düzeltme kazançları aktif görüntüye uygulandı.'
+              : isEn
+              ? 'Computed from the actual pixels and FITS header.'
               : 'Gerçek piksel ve FITS başlığı spektrumundan hesaplanmıştır.'}
           </div>
 
@@ -461,7 +472,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
               className="px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>JSON Rapor İndir</span>
+              <span>{isEn ? 'Download JSON Report' : 'JSON Rapor İndir'}</span>
             </button>
 
             <button
@@ -472,14 +483,14 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
               className="px-3.5 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Yıldıza Göre Renk Dengesini Uygula</span>
+              <span>{isEn ? 'Apply Star-Based Color Balance' : 'Yıldıza Göre Renk Dengesini Uygula'}</span>
             </button>
 
             <button
               onClick={onClose}
               className="px-3.5 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Kapat
+              {isEn ? 'Close' : 'Kapat'}
             </button>
           </div>
         </div>

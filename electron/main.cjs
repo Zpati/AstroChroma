@@ -10,6 +10,9 @@ if (!gotLock) {
 let mainWindow = null;
 
 function createWindow() {
+  const en = !app.getLocale().toLowerCase().startsWith('tr');
+  const L = (enText, trText) => (en ? enText : trText);
+
   mainWindow = new BrowserWindow({
     width: 1460,
     height: 920,
@@ -17,7 +20,7 @@ function createWindow() {
     minHeight: 720,
     backgroundColor: '#07090E',
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),
-    title: 'AstroChroma — FITS & Derin Uzay Görüntü İşleme Stüdyosu',
+    title: L('AstroChroma — FITS & Deep-Sky Image Processing Studio', 'AstroChroma — FITS & Derin Uzay Görüntü İşleme Stüdyosu'),
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -31,20 +34,20 @@ function createWindow() {
   // Minimal clean desktop menu (toggleable with Alt)
   const menuTemplate = [
     {
-      label: 'Dosya',
+      label: L('File', 'Dosya'),
       submenu: [
-        { label: 'Yeniden Yükle', role: 'reload' },
+        { label: L('Reload', 'Yeniden Yükle'), role: 'reload' },
         { type: 'separator' },
-        { label: 'Çıkış', role: 'quit' },
+        { label: L('Quit', 'Çıkış'), role: 'quit' },
       ],
     },
     {
-      label: 'Görünüm',
+      label: L('View', 'Görünüm'),
       submenu: [
-        { label: 'Tam Ekran', role: 'togglefullscreen' },
-        { label: 'Yakınlaştır', role: 'zoomIn' },
-        { label: 'Uzaklaştır', role: 'zoomOut' },
-        { label: 'Sıfırla', role: 'resetZoom' },
+        { label: L('Full Screen', 'Tam Ekran'), role: 'togglefullscreen' },
+        { label: L('Zoom In', 'Yakınlaştır'), role: 'zoomIn' },
+        { label: L('Zoom Out', 'Uzaklaştır'), role: 'zoomOut' },
+        { label: L('Reset Zoom', 'Sıfırla'), role: 'resetZoom' },
       ],
     },
   ];
