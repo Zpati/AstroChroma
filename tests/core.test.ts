@@ -4,6 +4,8 @@ import { parseFITS, detectFilter } from '../src/utils/fits-parser';
 import { autoAlignStars } from '../src/utils/star-aligner';
 import { assignNarrowband } from '../src/utils/channel-assign';
 import { calibrate, sigmaClipMean, stackFrames } from '../src/utils/calibration-stack';
+import { removeSensorDefects } from '../src/utils/cosmetic';
+import { buildFaintMap, sampleFaint } from '../src/utils/faint-signal';
 import { encodeFITS32, encodeTIFF16 } from '../src/utils/export-linear';
 
 const W = 200, H = 150;
@@ -58,6 +60,24 @@ test('birleştirme kaymış kareleri üst üste getirir', () => {
   assert.equal(res.used, 3);
   const raw = (x: number, y: number) => res.channel.data[y * W + x] * 4095 + res.channel.rawMin;
   assert.ok(Math.abs(raw(40, 50) / 4095 - 0.85) < 0.03, String(raw(40, 50) / 4095));
+});
+
+test('sensör kusuru silinir, yıldız korunur', () => {
+  const f = frame(0, 0, 'k');
+  f.data[20 * W + 20] = 0.9;
+  f.data[20 * W + 21] = 0.7;
+  const out = removeSensorDefects(f).data;
+  assert.ok(out[20 * W + 20] < 0.1 && out[20 * W + 21] < 0.1);
+  assert.ok(Math.abs(out[50 * W + 40] - f.data[50 * W + 40]) < 1e-6);
+});
+
+test('sönük gaz haritası yayılı sinyali korur, yıldızı eler', () => {
+  const lin = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 100; x < W; x++) lin[y * W + x] = 0.02;
+  for (let y = 40; y < 43; y++) for (let x = 40; x < 43; x++) lin[y * W + x] = 1;
+  const map = buildFaintMap(lin, W, H, new Uint8Array(W * H));
+  assert.ok(sampleFaint(map, 0.75, 0.5) > 0.015);
+  assert.ok(sampleFaint(map, 41 / W, 41 / H) < 0.005);
 });
 
 test('FITS RGB küp yazılıp geri okunur', () => {

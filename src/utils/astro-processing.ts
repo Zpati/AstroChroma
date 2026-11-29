@@ -567,6 +567,9 @@ function upscaleLanczos3AntiRinging(
 // Multi-Stage Pipeline Caches & Reusable Scratch Buffers (eliminates redundant
 // Hot-Pixel / ABE / RL-Deconv / Lanczos-3 recomputation during slider drags)
 // ============================================================================
+import { buildFaintMap, sampleFaint, faintScale, starColorGains } from './faint-signal';
+import { removeSensorDefects } from './cosmetic';
+
 interface PreprocessCache {
   key: string;
   rData: Float32Array;
@@ -771,6 +774,12 @@ export function processAstronomicalImage(
   bAlign: ChannelAlignment,
   settings: ColorSettings
 ): ProcessedImageData {
+  // Filtreli derin uzay verisinde sensor kusurlarini once temizle
+  if ((settings.faintBoost ?? 0) > 0 && settings.hotPixelFilter) {
+    rChannel = removeSensorDefects(rChannel);
+    gChannel = removeSensorDefects(gChannel);
+    bChannel = removeSensorDefects(bChannel);
+  }
   const width = rChannel.width;
   const height = rChannel.height;
   const numPixels = width * height;
@@ -841,7 +850,8 @@ export function processAstronomicalImage(
 
   // Stage A & B Cache (Alignment, 2D ABE Extraction & LinearFit White Balance)
   const abeStr = settings.abeEnabled ? settings.abeStrength : 0;
-  const linearBaseKey = `${preprocessKey}|${abeStr.toFixed(2)}|${gAlign.dx},${gAlign.dy},${gAlign.angle}|${bAlign.dx},${bAlign.dy},${bAlign.angle}|${settings.rBgOffset},${settings.gBgOffset},${settings.bBgOffset}|${settings.linearFitBalance}`;
+  const linearBaseKey = `${preprocessKey}|${abeStr.toFixed(2)}|${gAlign.dx},${gAlign.dy},${gAlign.angle}|${bAlign.dx},${bAlign.dy},${bAlign.angle}|${settings.rBgOffset},${settings.gBgOffset},${settings.bBgOffset}|${settings.linearFitBalance}|${(settings.faintBoost ?? 0) > 0}`;
+  const deepSky = !isSingleMono && (settings.faintBoost ?? 0) > 0;
 
   if (!cachedLinearBase || cachedLinearBase.key !== linearBaseKey) {
     const gAngleRad = (gAlign.angle * Math.PI) / 180;
@@ -869,7 +879,16 @@ export function processAstronomicalImage(
         const dxCenter = x - halfW;
         const rOrig = rData[idx];
 
-        if (rOrig <= 0.001) {
+        // Hizalama sonrasi her kanalda veri olmayan kenarlar ve bozuk sensor satirlari
+        let uncovered = false;
+        if (deepSky) {
+          const m = Math.max(2, Math.round(Math.min(width, height) * 0.016));
+          for (const [sx, sy] of [[x, y], [x - gAlign.dx, y - gAlign.dy], [x - bAlign.dx, y - bAlign.dy]]) {
+            if (sx < m || sy < m || sx > width - 1 - m || sy > height - 1 - m) uncovered = true;
+          }
+        }
+
+        if (uncovered || rOrig <= 0.001) {
           borderMask[idx] = 1;
           continue;
         }
@@ -914,8 +933,15 @@ export function processAstronomicalImage(
 
       const refG = gStats.starFlux;
       if (refG > 0.005) {
-        wbGainR = Math.max(0.62, Math.min(1.42, refG / Math.max(0.005, rStats.starFlux)));
-        wbGainB = Math.max(0.55, Math.min(1.32, refG / Math.max(0.005, bStats.starFlux)));
+        // Filtreli CCD verisinde kanal duyarliliklari cok farkli olabilir
+        const [rMin, rMax, bMin, bMax] = deepSky ? [0.4, 2.0, 0.5, 3.0] : [0.62, 1.42, 0.55, 1.32];
+        wbGainR = Math.max(rMin, Math.min(rMax, refG / Math.max(0.005, rStats.starFlux)));
+        wbGainB = Math.max(bMin, Math.min(bMax, refG / Math.max(0.005, bStats.starFlux)));
+        const stars = deepSky ? starColorGains(rLin, gLin, bLin) : null;
+        if (stars) {
+          wbGainR = Math.max(rMin, Math.min(rMax, stars[0]));
+          wbGainB = Math.max(bMin, Math.min(bMax, stars[1]));
+        }
       }
     }
 
@@ -1446,6 +1472,40 @@ export function processAstronomicalImage(
       rFloat[idx] = rOut < 0 ? 0 : rOut > 1 ? 1 : rOut;
       gFloat[idx] = gOut < 0 ? 0 : gOut > 1 ? 1 : gOut;
       bFloat[idx] = bOut < 0 ? 0 : bOut > 1 ? 1 : bOut;
+    }
+  }
+
+  // Stage D.5: sonuk yayili sinyali (olculen kanallardan) parlat
+  const faintAmt = Math.max(0, Math.min(1, settings.faintBoost ?? 0));
+  if (!isSingleMono && faintAmt > 0.01 && !isMonoPalette) {
+    const base = cachedLinearBase;
+    const maps = [base.rLin, base.gLin, base.bLin].map((lin) => buildFaintMap(lin, width, height, base.borderMask));
+    const gains = [finalGainR, finalGainG, finalGainB];
+    const scaleFaint = faintScale(maps, gains);
+    for (let y = 0; y < outH; y++) {
+      for (let x = 0; x < outW; x++) {
+        const idx = y * outW + x;
+        const src = Math.min(height - 1, Math.floor(y / scale)) * width + Math.min(width - 1, Math.floor(x / scale));
+        if (base.borderMask[src]) continue;
+        const u = (x + 0.5) / outW;
+        const v = (y + 0.5) / outH;
+        let r = (sampleFaint(maps[0], u, v) * gains[0]) / scaleFaint;
+        let g = (sampleFaint(maps[1], u, v) * gains[1]) / scaleFaint;
+        let b = (sampleFaint(maps[2], u, v) * gains[2]) / scaleFaint;
+        if (palMode === 'hubble_sho') {
+          [r, g, b] = [r, g * 0.85 + r * 0.15, b];
+        } else if (palMode === 'narrowband_hoo') {
+          g = b = (g + b) / 2;
+        }
+        if (palMode === 'natural_rgb') g = Math.min(g, (r + b) / 2); // yesil lekeleri bastir
+        const mean = (r + g + b) / 3;
+        const lum = 0.299 * rFloat[idx] + 0.587 * gFloat[idx] + 0.114 * bFloat[idx];
+        const amount = faintAmt * 0.5 * (1 - smoothstep(0.25, 0.7, lum));
+        const lift = (c: number) => Math.min(1, Math.max(0, mean + (c - mean) * 1.4)) * amount;
+        rFloat[idx] = Math.min(1, rFloat[idx] + lift(r));
+        gFloat[idx] = Math.min(1, gFloat[idx] + lift(g));
+        bFloat[idx] = Math.min(1, bFloat[idx] + lift(b));
+      }
     }
   }
 

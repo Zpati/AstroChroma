@@ -322,7 +322,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <Download className="w-5 h-5 text-cyan-400" />
             <div>
               <h2 className="text-base font-bold text-white">
-                {lang === 'tr' ? 'Görüntüyü Dışa Aktar' : 'Export True Color Image'}
+                {lang === 'tr' ? 'Görüntüyü Dışa Aktar' : 'Export RGB Composite Image'}
               </h2>
               <p className="text-xs text-slate-400">
                 {lang === 'tr'

@@ -39,13 +39,14 @@ Click **Stack Frames** in the top navigation bar to combine multiple raw **FITS*
 ## 4. Workspace Modes & Colorization
 
 ### A) Autopilot Mode
-1. Click **1-Click NASA Autopilot Calibration** to automatically balance background levels, stretch, and star white balance.
+1. Click **1-Click Autopilot Calibration** to automatically balance background levels, stretch, and star-based white balance.
 2. Choose a palette in the right panel:
-   - **Natural True Color (RGB):** Optical RGB with true star colors.
+   - **RGB Composite (RGB):** Optical RGB with star-balanced colors.
    - **Hubble Palette (SHO):** `S-II → R`, `Hα → G`, `O-III → B`.
    - **Narrowband (HOO):** `Hα → R`, `O-III → G/B`.
-   - **NASA Monochrome:** Crisp IRAF ZScale grayscale.
+   - **Monochrome (ZScale):** Crisp IRAF ZScale grayscale.
    - *Note: When using single-channel Monochrome mode, applied colors are **artificial** (synthesized from brightness and morphology).*
+3. Use the **Faint Gas Boost** slider in the right panel to bring out faint nebula emission from measured channels.
 
 ### B) Expert Panel & Analysis Tools
 - Manually fine-tune **2D Gradient Extraction (ABE), IRAF ZScale, MTF & Arcsinh Stretch, LinearFit, and Richardson-Lucy PSF Deconvolution**.

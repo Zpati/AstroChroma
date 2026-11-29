@@ -91,6 +91,7 @@ export interface ColorSettings {
   scnrStrength: number; // 0 to 1.0 (Green cast removal)
   starColorPreserve: number; // 0 to 1.0
   hdrDustContrast: number; // 0 to 1.0 (HDR dust lane & ionized gas depth)
+  faintBoost?: number; // 0..1, yalnizca derin uzay FITS verisinde
   // Single-Channel Morphological Colorization Controls (-1.0 to +1.0)
   monoCoreTint: number;
   monoOuterTint: number;

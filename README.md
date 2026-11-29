@@ -36,7 +36,7 @@
 ![ABE](https://img.shields.io/badge/Calibration-2D%20ABE%20%2B%20ZScale-0f172a?style=flat-square&labelColor=6366f1)
 ![Stretch](https://img.shields.io/badge/Stretch-Arcsinh%20%2B%20MTF-0f172a?style=flat-square&labelColor=8b5cf6)
 ![Deconv](https://img.shields.io/badge/Sharpening-RL%20PSF%20Deconvolution-0f172a?style=flat-square&labelColor=10b981)
-![SPCC](https://img.shields.io/badge/Color-Star%20Balance%20%2B%20SCNR-0f172a?style=flat-square&labelColor=f59e0b)
+![SPCC](https://img.shields.io/badge/Color-Star%20Color%20Balance%20%2B%20SCNR-0f172a?style=flat-square&labelColor=f59e0b)
 
 </div>
 
@@ -44,9 +44,10 @@
 
 ## ✨ Features
 
-- **⚡ 1-Click Autopilot:** Automatically performs background extraction, star alignment, white balance, and dynamic range calibration.
+- **⚡ 1-Click Autopilot:** Automatically performs background extraction, star alignment, star-based white balance, and dynamic range calibration.
 - **🔭 Automatic Star Alignment:** Sub-pixel star registration across multi-filter (`R / G / B / Hα / O-III / S-II`) exposures and 3-plane RGB FITS cubes.
-- **🎨 Scientific Gas Palettes & Monochrome Colorization:** Natural Color (`RGB`), Hubble (`SHO`), Narrowband (`HOO`), Monochrome, plus brightness/structure-based **artificial** colorization for single-channel frames.
+- **✨ Faint Gas Boost & Cosmetic Cleaning:** Enhances faint nebula emission from measured channels and cleans single-row sensor defects automatically.
+- **🎨 Scientific Gas Palettes & Monochrome Colorization:** RGB Composite (`RGB`), Hubble (`SHO`), Narrowband (`HOO`), Monochrome, plus brightness/structure-based **artificial** colorization for single-channel frames.
 - **🧮 Frame Calibration & Stacking:** Dark / flat / bias calibration and star-aligned (translation-only) sigma-clipped stacking via **Stack Frames**.
 - **💾 Linear Scientific Export:** Export aligned linear data as **16-bit TIFF** or **32-bit FITS** (without display stretch), alongside high-resolution PNG/JPEG.
 - **🔬 Expert Panel & JS9 Analysis Tools:** Aperture Photometry (`Flux / SNR`), Line Cut Intensity Plot, 3D Surface Luminance Plot, 9×9 Pixel Value Matrix, and `RA/DEC` coordinate readout.

@@ -202,6 +202,7 @@ export default function App() {
         monoCoreTint: auto.monoCoreTint,
         monoOuterTint: auto.monoOuterTint,
         hdrDustContrast: auto.hdrDustContrast,
+        faintBoost: auto.faintBoost,
       }));
 
       // Reset amateur sliders to balanced calibrated defaults
@@ -376,8 +377,9 @@ export default function App() {
   const handleSkyDarknessChange = (val: number) => {
     setSkyDarkness(val);
     const abeStrength = parseFloat((0.2 + (val / 100) * 1.15).toFixed(2));
-    const bp = parseFloat(((val / 100) * 0.14).toFixed(3));
-    setSettings((prev) => ({ ...prev, abeEnabled: val > 5, abeStrength, blackPoint: bp }));
+    const deep = !!autoResult?.faintBoost;
+    const bp = parseFloat((deep ? (Math.max(0, val - 30) / 100) * 0.05 : (val / 100) * 0.14).toFixed(3));
+    setSettings((prev) => ({ ...prev, abeEnabled: !deep && val > 5, abeStrength, blackPoint: bp }));
 
     // Also keep JS9 lowLimit synced if viewing single-channel/colormap
     const nextLow = parseFloat(((val / 100) * maxPixelRaw * 0.28).toFixed(1));
@@ -497,6 +499,8 @@ export default function App() {
 
   // Handle Multi-file / Single-file Drag & Drop Upload
   const handleBatchUpload = async (files: FileList, preloaded?: ImageChannelData[]) => {
+    // FileList canlidir: giris kutusu sifirlaninca bosalir, hemen kopyala
+    const fileArray = Array.from(files);
     setIsProcessing(true);
     setUploadError(null);
     setActivePresetId('custom');
@@ -504,8 +508,8 @@ export default function App() {
     try {
       const loadedGroups: ImageChannelData[][] = [];
       if (preloaded) loadedGroups.push(...preloaded.map((c) => [c]));
-      for (let i = 0; i < files.length; i++) {
-        const channels = await loadAstronomicalChannels(files[i]);
+      for (let i = 0; i < fileArray.length; i++) {
+        const channels = await loadAstronomicalChannels(fileArray[i]);
         loadedGroups.push(channels);
       }
 
@@ -711,6 +715,8 @@ export default function App() {
               onHdrDustContrastChange={(hdrDustContrast) =>
                 setSettings((prev) => ({ ...prev, hdrDustContrast }))
               }
+              faintBoost={settings.faintBoost ?? 0}
+              onFaintBoostChange={(faintBoost) => setSettings((prev) => ({ ...prev, faintBoost }))}
               upscaleFactor={settings.upscaleFactor}
               onUpscaleFactorChange={(upscaleFactor) =>
                 setSettings((prev) => ({ ...prev, upscaleFactor }))
@@ -848,6 +854,8 @@ export default function App() {
               onHdrDustContrastChange={(hdrDustContrast) =>
                 setSettings((prev) => ({ ...prev, hdrDustContrast }))
               }
+              faintBoost={settings.faintBoost ?? 0}
+              onFaintBoostChange={(faintBoost) => setSettings((prev) => ({ ...prev, faintBoost }))}
               upscaleFactor={settings.upscaleFactor}
               onUpscaleFactorChange={(upscaleFactor) =>
                 setSettings((prev) => ({ ...prev, upscaleFactor }))

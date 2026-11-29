@@ -451,7 +451,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
         <div className="px-6 py-3.5 border-t border-slate-800 bg-[#0F141F] flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-slate-400 font-mono">
             {appliedFix
-              ? 'SPCC fotometrik düzeltme kazançları aktif görüntüye uygulandı.'
+              ? 'Yıldıza göre renk dengesi düzeltme kazançları aktif görüntüye uygulandı.'
               : 'Gerçek piksel ve FITS başlığı spektrumundan hesaplanmıştır.'}
           </div>
 
@@ -472,7 +472,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
               className="px-3.5 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>SPCC Renk Dengesini Uygula</span>
+              <span>Yıldıza Göre Renk Dengesini Uygula</span>
             </button>
 
             <button

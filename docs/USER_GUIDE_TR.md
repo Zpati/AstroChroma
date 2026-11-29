@@ -39,13 +39,14 @@ Sol paneldeki **01. Filtreli R/G/B veya Kamera Verisi** kutusuna dosyalarınız�
 ## 4. Çalışma Modları ve Renklendirme
 
 ### A) Otopilot Modu
-1. **Tek Tık NASA Otopilot Kalibrasyonu** butonuna basın; arka plan, kontrast ve yıldız beyaz dengesi otomatik ayarlanır.
+1. **Tek Tık Otopilot Kalibrasyonu** butonuna basın; arka plan, kontrast ve yıldıza göre beyaz dengesi otomatik ayarlanır.
 2. Sağ panelden palet seçin:
-   - **Doğal Gerçek Renk (RGB):** Optik RGB ve gerçek yıldız renkleri.
+   - **Doğal RGB Birleştirme:** Optik RGB ve yıldıza göre dengelenmiş renkler.
    - **Hubble Paleti (SHO):** `S-II → R`, `Hα → G`, `O-III → B`.
    - **Dar Bant (HOO):** `Hα → R`, `O-III → G/B`.
-   - **NASA Monokrom:** IRAF ZScale siyah-beyaz.
+   - **Monokrom (ZScale):** IRAF ZScale siyah-beyaz.
    - *Not: Tek siyah-beyaz kare modunda uygulanan renkler parlaklık ve yapıya dayalı **yapay renk** modelidir.*
+3. Sağ paneldeki **Sönük Gaz Güçlendirme** kaydırıcısı ile sönük bulutsu gazlarını belirginleştirebilirsiniz.
 
 ### B) Uzman Paneli & Analiz Araçları
 - **2B Gradyan Temizliği (ABE), IRAF ZScale, MTF & Arcsinh Esnetme, LinearFit ve Richardson-Lucy PSF Deconvolution** ile tüm işlem hattını manuel kontrol edebilirsiniz.

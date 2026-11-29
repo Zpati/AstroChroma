@@ -140,7 +140,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
         <div>
           <h2 className="text-sm font-semibold text-white">Uzman Paneli</h2>
-          <p className="text-xs text-slate-400">NASA Pipeline & JS9-4L</p>
+          <p className="text-xs text-slate-400">İşlem Hattı &amp; JS9-4L</p>
         </div>
 
         <div className="flex items-center p-1 bg-[#07090E] border border-slate-800 rounded-md">
@@ -200,7 +200,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
           }`}
         >
           <Cpu className="w-3.5 h-3.5" />
-          <span>NASA Motor</span>
+          <span>İşlem Motoru</span>
         </button>
         <button
           onClick={() => setTab('js9')}
@@ -251,10 +251,10 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
             }}
             className="w-full bg-[#07090E] border border-slate-700 rounded-md px-3 py-2 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-400"
           >
-            <option value="natural_rgb">Doğal Gerçek Renk (RGB)</option>
+            <option value="natural_rgb">Doğal RGB Birleştirme</option>
             <option value="hubble_sho">Hubble Dar Bant (SHO: Altın-Turkuaz)</option>
             <option value="narrowband_hoo">Dar Bant İki Renkli (HOO: Kızıl-Camgöbeği)</option>
-            <option value="monochrome_zscale">NASA Monokrom (IRAF ZScale)</option>
+            <option value="monochrome_zscale">Monokrom (IRAF ZScale)</option>
           </select>
 
           {workspaceMode === 'filtered' && (
@@ -550,7 +550,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Yıldız Rengi Koruma (SPCC)</span>
+                <span>Yıldız Rengi Koruma (Yıldıza Göre)</span>
                 <span className="font-mono tabular-nums">{(settings.starColorPreserve * 100).toFixed(0)}%</span>
               </div>
               <input
@@ -680,7 +680,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               onChange={(e) => onSetColormap(e.target.value as ColormapName | 'rgb')}
               className="w-full bg-[#07090E] border border-slate-700 rounded-md px-3 py-2 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-400"
             >
-              <option value="rgb">NASA Pipeline Çıktısı (RGB / SHO / HOO)</option>
+              <option value="rgb">İşlem Hattı Çıktısı (RGB / SHO / HOO)</option>
               {Object.values(COLORMAPS).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nameTr}

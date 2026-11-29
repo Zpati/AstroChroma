@@ -227,8 +227,8 @@ export const OwnPlGuideModal: React.FC<OwnPlGuideModalProps> = ({
             <Telescope className="w-5 h-5 text-cyan-400 shrink-0" />
             <h2 className="text-sm sm:text-base font-bold text-white truncate">
               {lang === 'tr'
-                ? 'NASA Gaz Filtreleri & 3’lü RGB Eşleştirme Sihirbazı'
-                : 'NASA Gas Filters & 3-Channel RGB Wizard'}
+                ? 'Gaz Filtreleri & 3’lü RGB Eşleştirme Sihirbazı'
+                : 'Gas Filters & 3-Channel RGB Wizard'}
             </h2>
           </div>
           <button
@@ -525,10 +525,10 @@ export const OwnPlGuideModal: React.FC<OwnPlGuideModalProps> = ({
                     onChange={(e) => setDetectedPalette(e.target.value as PaletteMode)}
                     className="bg-[#080B11] border border-slate-700 rounded px-2.5 py-1 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-400"
                   >
-                    <option value="natural_rgb">Doğal Gerçek Renk (RGB)</option>
+                    <option value="natural_rgb">Doğal RGB Birleştirme</option>
                     <option value="hubble_sho">Hubble Paleti (SHO)</option>
                     <option value="narrowband_hoo">Dar Bant (HOO)</option>
-                    <option value="monochrome_zscale">NASA Monokrom</option>
+                    <option value="monochrome_zscale">Monokrom (ZScale)</option>
                   </select>
                 </div>
               </div>
@@ -541,7 +541,7 @@ export const OwnPlGuideModal: React.FC<OwnPlGuideModalProps> = ({
           {activeTab === 'guide' ? (
             <>
               <span className="text-[11px] text-slate-400 font-mono">
-                Gerçek renkler için 3 ayrı filtre FITS dosyası gerekir
+                RGB birleştirme için 3 ayrı filtre FITS dosyası gerekir
               </span>
               <div className="flex items-center gap-2">
                 <button

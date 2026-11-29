@@ -41,6 +41,7 @@ export interface AutoCalibrationResult {
   monoCoreTint: number;
   monoOuterTint: number;
   hdrDustContrast: number;
+  faintBoost: number;
   exptimeSummary: {
     r: number;
     g: number;
@@ -597,11 +598,15 @@ export function computeAutoFITSConfiguration(
   const bgR = computePercentile(rChannel.data, 0.1);
   const p99 = computePercentile(rChannel.data, 0.998);
 
-  const blackPoint = parseFloat(Math.max(0, Math.min(0.16, bgR * 0.45)).toFixed(3));
+  const isPlanetary = category === 'planet' || category === 'moon';
+  // Gercek teleskop FITS verisi: sinyal cok sonuk olabilir
+  const isDeepFits = !!rChannel.fitsHeader?.rawCards && !isPlanetary;
+  // Gokyuzu zaten cikariliyor; ustune siyah noktasi koymak ayni seviyeyi iki kez duser
+  const blackPoint = isDeepFits ? 0 : parseFloat(Math.max(0, Math.min(0.16, bgR * 0.45)).toFixed(3));
   const whitePoint = parseFloat(Math.max(0.75, Math.min(1.0, p99 * 1.05)).toFixed(3));
 
-  const isPlanetary = category === 'planet' || category === 'moon';
-  const abeEnabled = !isPlanetary;
+  // Izgara tabanli arka plan cikarma, kareyi kaplayan bulutsuyu da siler
+  const abeEnabled = !isPlanetary && !isDeepFits;
   const abeStrength = isPlanetary ? 0 : isCameraRgb ? 0.72 : 0.95;
   const zscaleEnabled = !isPlanetary;
   const zscaleContrast = category === 'galaxy' ? 0.34 : isCameraRgb ? 0.36 : 0.28;
@@ -663,6 +668,7 @@ export function computeAutoFITSConfiguration(
     monoCoreTint: 0,
     monoOuterTint: 0,
     hdrDustContrast: isPlanetary ? 0.25 : category === 'galaxy' || category === 'nebula' ? 0.52 : isCameraRgb ? 0.36 : 0.48,
+    faintBoost: isDeepFits ? (category === 'nebula' ? 0.55 : 0.3) : 0,
     exptimeSummary: {
       r: rExp,
       g: gExp,

@@ -33,6 +33,8 @@ interface AmateurStudioPanelProps {
   onRunAutopilot: () => void;
   isSingleChannel?: boolean;
   hasMultiChannel?: boolean;
+  faintBoost?: number;
+  onFaintBoostChange?: (value: number) => void;
   monoCoreTint: number;
   onMonoCoreTintChange: (val: number) => void;
   monoOuterTint: number;
@@ -71,6 +73,8 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
   nativeHeight = 500,
   onRunAutopilot,
   isSingleChannel = false,
+  faintBoost = 0,
+  onFaintBoostChange,
   hasMultiChannel = false,
   monoCoreTint,
   onMonoCoreTintChange,
@@ -127,7 +131,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
     },
     {
       id: 'monochrome_zscale',
-      title: isEn ? 'NASA Monochrome' : 'NASA Monokrom',
+      title: isEn ? 'Monochrome' : 'Monokrom',
       subtitle: isEn ? 'IRAF ZScale crisp grayscale' : 'IRAF ZScale keskin siyah-beyaz',
       swatch: 'bg-gradient-to-r from-slate-900 via-slate-400 to-white',
     },
@@ -149,7 +153,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
           <h2 className="text-sm font-semibold text-white">
-            {isEn ? 'NASA Autopilot' : 'NASA Otopilot'}
+            {isEn ? 'Autopilot' : 'Otopilot'}
           </h2>
           <p className="text-xs text-slate-400">RL Deconv · LinearFit · ZScale</p>
         </div>
@@ -212,7 +216,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
               : 'Gerçek optik R/G/B veya dar bant gaz filtreleri (S-II 672 · Hα 656 · O-III 501 nm) için spektrofotometrik birleştirme.'
             : isEn
               ? '4-layer structural colorization (stars, dust, core, outer gas) for single-channel monochrome exposures.'
-              : 'Tek kanallı siyah-beyaz (No Filter) çekimlerde 4 katmanlı yıldız, toz, çekirdek ve gaz ayrımıyla gerçekçi renklendirme.'}
+              : 'Tek kanallı siyah-beyaz (No Filter) çekimlerde 4 katmanlı yıldız, toz, çekirdek ve gaz ayrımıyla yapay renklendirme.'}
         </p>
       </div>
 
@@ -222,7 +226,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
         className="w-full py-2.5 px-4 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
       >
         <Sparkles className="w-4 h-4" />
-        <span>{isEn ? '1-Click NASA Autopilot Calibration' : 'Tek Tık NASA Otopilot Kalibrasyonu'}</span>
+        <span>{isEn ? '1-Click Autopilot' : 'Tek Tık Otopilot'}</span>
       </button>
 
       {/* Step 1: Load Files or Pick Sample */}
@@ -263,8 +267,8 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
           <p className="text-xs font-medium text-slate-200">
             {isProcessing
               ? isEn
-                ? 'Processing NASA Pipeline...'
-                : 'NASA Pipeline işleniyor...'
+                ? 'Processing Pipeline...'
+                : 'İşlem Hattı çalışıyor...'
               : workspaceMode === 'filtered'
               ? isEn
                 ? 'Drop R/G/B or Hα / O-III / S-II files'
@@ -384,8 +388,8 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
           <h3 className="text-xs font-semibold text-slate-200 tracking-wide">
             {workspaceMode === 'filtered'
               ? isEn
-                ? '02. SPCC & Gas Palettes'
-                : '02. Gerçek SPCC & Gaz Paletleri'
+                ? '02. Star Color Balance & Gas Palettes'
+                : '02. Renk ve Gaz Paletleri'
               : isEn
               ? '02. Monochrome Color Palette'
               : '02. Siyah-Beyaz Renklendirme Paleti'}
@@ -579,6 +583,27 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
             className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-400"
           />
         </div>
+
+        {faintBoost > 0 || (!isSingleChannel && onFaintBoostChange) ? (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="faint-boost" className="text-slate-300 font-medium">
+                {isEn ? 'Faint Gas Boost' : 'Sönük Gaz Güçlendirme'}
+              </label>
+              <span className="font-mono text-rose-300 tabular-nums">{Math.round(faintBoost * 100)}%</span>
+            </div>
+            <input
+              id="faint-boost"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={faintBoost}
+              onChange={(e) => onFaintBoostChange?.(Number(e.target.value))}
+              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-rose-400"
+            />
+          </div>
+        ) : null}
 
         {/* Slider 4: Star & Wavelet Detail + Restoration */}
         <div className="space-y-1">

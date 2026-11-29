@@ -531,7 +531,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
             className={`px-2.5 py-1 text-xs rounded transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               splitView ? 'bg-cyan-400 text-slate-950 font-semibold' : 'text-slate-300 hover:bg-slate-800'
             }`}
-            title="Ham FITS verisi ile NASA işlenmiş sonucu karşılaştır"
+            title={isEn ? 'Compare raw FITS data with processed output' : 'Ham FITS verisi ile işlenmiş sonucu karşılaştır'}
           >
             <Columns className="w-3.5 h-3.5" />
             <span>{isEn ? 'Before / After' : 'Önce / Sonra'}</span>
@@ -712,7 +712,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
             />
           </div>
         ) : (
-          <p className="text-xs text-slate-500">NASA Pipeline görüntüsü hazırlanıyor...</p>
+          <p className="text-xs text-slate-500">{isEn ? 'Preparing pipeline image...' : 'İşlem Hattı görüntüsü hazırlanıyor...'}</p>
         )}
 
         {/* Split comparison slider overlay */}
@@ -727,7 +727,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
               onChange={(e) => setSplitPos(Number(e.target.value))}
               className="w-40 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
             />
-            <span className="text-[11px] text-cyan-300 whitespace-nowrap">NASA İşlenmiş</span>
+            <span className="text-[11px] text-cyan-300 whitespace-nowrap">{isEn ? 'Processed' : 'İşlenmiş'}</span>
           </div>
         )}
       </div>

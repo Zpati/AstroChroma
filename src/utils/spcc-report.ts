@@ -601,8 +601,8 @@ export function buildSpccVerificationReport(params: {
       : settings.paletteMode === 'narrowband_hoo'
       ? 'Dar Bant HOO (Hα / O-III)'
       : settings.paletteMode === 'monochrome_zscale'
-      ? 'NASA Monokrom ZScale'
-      : 'Doğal SPCC RGB';
+      ? 'Monokrom ZScale'
+      : 'Yıldıza Göre RGB';
 
   return {
     generatedAt: new Date().toLocaleTimeString('tr-TR', {

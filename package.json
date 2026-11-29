@@ -2,7 +2,7 @@
   "name": "astrochroma",
   "private": true,
   "version": "1.0.0",
-  "description": "AstroChroma — NASA FITS & Derin Uzay Görüntü İşleme Stüdyosu",
+  "description": "AstroChroma — FITS & Derin Uzay Görüntü İşleme Stüdyosu",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {

@@ -50,9 +50,10 @@
 
 ## ✨ Özellikler / Features
 
-- **⚡ Tek Tık Otopilot:** Arka plan temizliği, yıldız hizalama, beyaz dengesi ve dinamik aralık kalibrasyonunu otomatik uygular.
+- **⚡ Tek Tık Otopilot:** Arka plan temizliği, yıldız hizalama, yıldıza göre beyaz dengesi ve dinamik aralık kalibrasyonunu otomatik uygular.
 - **🔭 Otomatik Yıldız Hizalama:** Çoklu filtre (`R / G / B / Hα / O-III / S-II`) pozlamalarını yıldız noktalarına göre piksel hassasiyetinde hizalar.
-- **🎨 Bilimsel Gaz Paletleri & Siyah-Beyaz Renklendirme:** Doğal Renk (`RGB`), Hubble (`SHO`), Dar Bant (`HOO`), Monokrom, ayrıca tek kanallı görüntüler için parlaklık ve yapıya dayalı **yapay** renklendirme.
+- **✨ Sönük Gaz Güçlendirme & Kozmetik Temizlik:** Ölçülen kanallardan sönük bulutsu gazını belirginleştirir ve tek satırlık sensör kusurlarını otomatik temizler.
+- **🎨 Bilimsel Gaz Paletleri & Siyah-Beyaz Renklendirme:** RGB Birleştirme (`RGB`), Hubble (`SHO`), Dar Bant (`HOO`), Monokrom, ayrıca tek kanallı görüntüler için parlaklık ve yapıya dayalı **yapay** renklendirme.
 - **🧮 Kalibrasyon ve Birleştirme:** Dark / flat / bias düzeltmesi ve yıldız hizalamalı (yalnızca öteleme) sigma-kırpmalı birleştirme.
 - **💾 Doğrusal Dışa Aktarma:** Hizalanmış veri 16-bit TIFF veya 32-bit FITS olarak kaydedilir.
 - **🔬 Uzman Paneli & JS9 Analiz Araçları:** Diyafram Fotometrisi (`Flux / SNR`), Işık Yoğunluğu Kesiti, 3B Yüzey Parlaklık Haritası, 9×9 Piksel Matrisi ve `RA/DEC` koordinat okuması.

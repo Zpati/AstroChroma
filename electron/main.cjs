@@ -17,7 +17,7 @@ function createWindow() {
     minHeight: 720,
     backgroundColor: '#07090E',
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),
-    title: 'AstroChroma — NASA FITS & Derin Uzay Görüntü İşleme Stüdyosu',
+    title: 'AstroChroma — FITS & Derin Uzay Görüntü İşleme Stüdyosu',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
