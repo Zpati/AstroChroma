@@ -3,6 +3,7 @@ import { Upload, Sparkles, Check, Layers, Contrast, Activity } from 'lucide-reac
 import { PaletteMode, PresetSample, UpscaleFactor, WorkspaceMode } from '../types/astronomy';
 import { PRESET_SAMPLES } from '../utils/synthetic-generator';
 import { AutoCalibrationResult } from '../utils/fits-intelligence';
+import { effectiveUpscale } from '../utils/astro-processing';
 
 interface AmateurStudioPanelProps {
   mode: 'amateur' | 'expert';
@@ -86,6 +87,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
   lang = 'tr',
 }) => {
   const isEn = lang === 'en';
+  const outScale = effectiveUpscale(nativeWidth, nativeHeight, upscaleFactor);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDrop = (e: React.DragEvent) => {
@@ -494,7 +496,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
             {isEn ? '03. Super-Resolution & Fine-Tuning' : '03. Süper Çözünürlük & İnce Ayar'}
           </h3>
           <span className="text-[11px] font-mono text-cyan-400 tabular-nums whitespace-nowrap">
-            {nativeWidth * upscaleFactor}×{nativeHeight * upscaleFactor}
+            {nativeWidth * outScale}×{nativeHeight * outScale}
           </span>
         </div>
 

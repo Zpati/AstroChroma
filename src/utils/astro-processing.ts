@@ -759,6 +759,16 @@ function getGammaLUT(invGamma: number): Float32Array {
   return gammaLUT;
 }
 
+/** Largest output (pixels) the upscaler may produce before it falls back to a smaller factor. */
+export const MAX_OUTPUT_PIXELS = 5120 * 5120;
+
+export function effectiveUpscale(width: number, height: number, requested: number): 1 | 2 | 4 {
+  for (const factor of [4, 2] as const) {
+    if (requested >= factor && width * height * factor * factor <= MAX_OUTPUT_PIXELS) return factor;
+  }
+  return 1;
+}
+
 /**
  * Core NASA-grade Astronomical Processing Pipeline:
  * Cached Hot-Pixel + 2D ABE -> Cached LinearFit + RL Deconv ->
@@ -786,8 +796,7 @@ export function processAstronomicalImage(
   const isSingleMono =
     !!settings.forceSingleMono || (rChannel.id === gChannel.id && rChannel.id === bChannel.id);
 
-  const scale: 1 | 2 | 4 =
-    settings.upscaleFactor === 4 ? 4 : settings.upscaleFactor === 2 ? 2 : 1;
+  const scale = effectiveUpscale(width, height, settings.upscaleFactor);
   const outW = width * scale;
   const outH = height * scale;
   const outPixels = outW * outH;
