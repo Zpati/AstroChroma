@@ -8,6 +8,9 @@ export interface FaintMap {
   width: number;
   height: number;
   noise: number;
+  /** Sky level and spread of the map, estimated from its lower tail */
+  sky: number;
+  sigma: number;
 }
 
 const CELL = 4;
@@ -81,10 +84,14 @@ export function buildFaintMap(lin: Float32Array, width: number, height: number, 
   }
   values.sort((a, b) => a - b);
   diffs.sort((a, b) => a - b);
-  const floor = values.length ? values[Math.floor(values.length * 0.05)] : 0;
+  const pct = (p: number) => (values.length ? values[Math.floor(values.length * p)] : 0);
+  const floor = pct(0.05);
   for (let i = 0; i < map.length; i++) map[i] = valid[i] ? Math.max(0, map[i] - floor) : 0;
 
-  return { data: map, width: w, height: h, noise: diffs.length ? diffs[diffs.length >> 1] : 0 };
+  // Gaussian lower tail: p20 = sky - 0.84 sigma, p2 = sky - 2.05 sigma. Holds while signal covers < ~60% of the frame
+  const sigma = Math.max(0, (pct(0.2) - pct(0.02)) / 1.21);
+  const sky = Math.max(0, pct(0.2) + 0.84 * sigma - floor);
+  return { data: map, width: w, height: h, noise: diffs.length ? diffs[diffs.length >> 1] : 0, sky, sigma };
 }
 
 /** Tam cozunurluk koordinatinda (0..1 oranlari) bilineer ornek */
