@@ -11,12 +11,13 @@ import {
 } from './types/astronomy';
 import {
   generateSyntheticDataset,
+  preloadSampleData,
 } from './utils/synthetic-generator';
 import {
   processAstronomicalImage,
   ProcessedImageData,
 } from './utils/astro-processing';
-import type { AstroWorkerResponse } from './workers/astro.worker';
+import type { AstroWorkerResponse, StarAlignResult } from './workers/astro.worker';
 import { loadAstronomicalChannels } from './utils/image-loader';
 import {
   computeAutoFITSConfiguration,
@@ -48,6 +49,9 @@ export default function App() {
     }
     return 'tr';
   });
+  const isEn = lang === 'en';
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const handleLangChange = (nextLang: 'tr' | 'en') => {
     setLang(nextLang);
     if (typeof window !== 'undefined') {
@@ -69,6 +73,21 @@ export default function App() {
   const [gAlign, setGAlign] = useState<ChannelAlignment>({ dx: 0, dy: 0, angle: 0 });
   const [bAlign, setBAlign] = useState<ChannelAlignment>({ dx: 0, dy: 0, angle: 0 });
   const [matchedStarsCount, setMatchedStarsCount] = useState<number>(0);
+  // Star alignment runs in the worker; processing waits while a request is pending
+  const [alignTrigger, setAlignTrigger] = useState<number>(0);
+  const alignSeqRef = useRef<number>(0);
+  const alignPendingRef = useRef<boolean>(false);
+
+  const applyAlignment = (g: StarAlignResult | null, b: StarAlignResult | null) => {
+    setGAlign({ dx: g?.dx ?? 0, dy: g?.dy ?? 0, angle: 0 });
+    setBAlign({ dx: b?.dx ?? 0, dy: b?.dy ?? 0, angle: 0 });
+    setMatchedStarsCount((g?.matchedStars ?? 0) + (b?.matchedStars ?? 0));
+  };
+
+  const requestStarAlign = () => {
+    alignPendingRef.current = true;
+    setAlignTrigger((t) => t + 1);
+  };
 
   // Blink Comparator
   const [blinkMode, setBlinkMode] = useState<boolean>(false);
@@ -218,42 +237,35 @@ export default function App() {
       setBias(0);
 
       if (options?.skipStarAlign) {
-        setGAlign({ dx: 0, dy: 0, angle: 0 });
-        setBAlign({ dx: 0, dy: 0, angle: 0 });
-        setMatchedStarsCount(0);
+        // Drop any alignment answer still on its way for the previous channels
+        alignSeqRef.current++;
+        alignPendingRef.current = false;
+        applyAlignment(null, null);
         return;
       }
 
-      // Sub-pixel star alignment
-      let starsMatched = 0;
-      if (g) {
-        const gRes = autoAlignStars(r, g);
-        setGAlign({ dx: gRes.dx, dy: gRes.dy, angle: 0 });
-        starsMatched += gRes.matchedStars;
-      } else {
-        setGAlign({ dx: 0, dy: 0, angle: 0 });
-      }
-
-      if (b) {
-        const bRes = autoAlignStars(r, b);
-        setBAlign({ dx: bRes.dx, dy: bRes.dy, angle: 0 });
-        starsMatched += bRes.matchedStars;
-      } else {
-        setBAlign({ dx: 0, dy: 0, angle: 0 });
-      }
-
-      setMatchedStarsCount(starsMatched);
+      // Sub-pixel star alignment (off the UI thread)
+      requestStarAlign();
     },
     []
   );
 
   // Initialize with Hubble Lagoon M8 dataset
   useEffect(() => {
-    const dataset = generateSyntheticDataset('hubble_lagoon');
-    setRChannel(dataset.red);
-    setGChannel(dataset.green);
-    setBChannel(dataset.blue);
-    applyAutoFITS(dataset.red, dataset.green, dataset.blue);
+    let cancelled = false;
+    preloadSampleData()
+      .catch((err) => console.error('Örnek veri yüklenemedi:', err))
+      .then(() => {
+        if (cancelled) return;
+        const dataset = generateSyntheticDataset('hubble_lagoon');
+        setRChannel(dataset.red);
+        setGChannel(dataset.green);
+        setBChannel(dataset.blue);
+        applyAutoFITS(dataset.red, dataset.green, dataset.blue);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [applyAutoFITS]);
 
   // Blink Comparator timer
@@ -284,13 +296,28 @@ export default function App() {
 
     worker.onmessage = (e: MessageEvent<AstroWorkerResponse>) => {
       const msg = e.data;
+
+      if (msg.type === 'aligned') {
+        if (msg.jobId !== alignSeqRef.current) return;
+        alignPendingRef.current = false;
+        applyAlignment(msg.g, msg.b);
+        if (msg.message) {
+          setUploadError(
+            `${langRef.current === 'en' ? 'Star alignment failed' : 'Yıldız hizalama başarısız'}: ${msg.message}`
+          );
+        }
+        return;
+      }
+
       inFlightRef.current = false;
 
       if (msg.type === 'result') {
         setProcessed(msg.result);
       } else if (msg.type === 'error') {
         console.error('Worker işleme hatası:', msg.message);
-        setUploadError(`Görüntü işlenemedi: ${msg.message}`);
+        setUploadError(
+          `${langRef.current === 'en' ? 'Image processing failed' : 'Görüntü işlenemedi'}: ${msg.message}`
+        );
       }
 
       // Immediately dispatch latest queued job if user dragged slider while worker was busy
@@ -329,6 +356,21 @@ export default function App() {
     });
   }, [rChannel, gChannel, bChannel, lumChannel]);
 
+  // Must stay below the setChannels effect so the worker aligns the new channels
+  useEffect(() => {
+    if (!alignTrigger) return;
+    const jobId = ++alignSeqRef.current;
+    if (workerRef.current) {
+      workerRef.current.postMessage({ type: 'align', jobId });
+      return;
+    }
+    alignPendingRef.current = false;
+    applyAlignment(
+      rChannel && gChannel ? autoAlignStars(rChannel, gChannel) : null,
+      rChannel && bChannel ? autoAlignStars(rChannel, bChannel) : null
+    );
+  }, [alignTrigger]);
+
   // Core Image Synthesis Dispatch (zero main-thread freeze, latest-wins coalescing)
   useEffect(() => {
     if (!rChannel) {
@@ -338,6 +380,8 @@ export default function App() {
 
     const worker = workerRef.current;
     if (worker) {
+      // The alignment answer sets new offsets, which re-runs this effect
+      if (alignPendingRef.current) return;
       if (inFlightRef.current) {
         pendingJobRef.current = { gAlign, bAlign, settings };
         return;
@@ -452,9 +496,10 @@ export default function App() {
   };
 
   // Load Preset Sample
-  const handleSelectPreset = (sample: PresetSample) => {
+  const handleSelectPreset = async (sample: PresetSample) => {
     setUploadError(null);
     setActivePresetId(sample.id);
+    await preloadSampleData().catch(() => undefined);
     const dataset = generateSyntheticDataset(sample.id);
     setRChannel(dataset.red);
     setGChannel(dataset.green);
@@ -530,7 +575,11 @@ export default function App() {
       const loaded = loadedGroups.flat();
 
       if (loaded.some((c) => c.width !== loaded[0].width || c.height !== loaded[0].height)) {
-        throw new Error('Kanalların piksel boyutları aynı olmalı. Aynı boyutta kareler seçin.');
+        throw new Error(
+          isEn
+            ? 'All channels must have the same pixel size. Pick frames with matching dimensions.'
+            : 'Kanalların piksel boyutları aynı olmalı. Aynı boyutta kareler seçin.'
+        );
       }
 
       const narrow = loaded.length > 1 ? assignNarrowband(loaded) : null;
@@ -592,7 +641,12 @@ export default function App() {
         }));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Dosya yüklenirken hata oluştu.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : isEn
+          ? 'Something went wrong while loading the file.'
+          : 'Dosya yüklenirken hata oluştu.';
       setUploadError(message);
     } finally {
       setIsProcessing(false);
@@ -601,18 +655,7 @@ export default function App() {
 
   const handleManualAutoAlign = () => {
     if (!rChannel) return;
-    let total = 0;
-    if (gChannel) {
-      const res = autoAlignStars(rChannel, gChannel);
-      setGAlign({ dx: res.dx, dy: res.dy, angle: 0 });
-      total += res.matchedStars;
-    }
-    if (bChannel) {
-      const res = autoAlignStars(rChannel, bChannel);
-      setBAlign({ dx: res.dx, dy: res.dy, angle: 0 });
-      total += res.matchedStars;
-    }
-    setMatchedStarsCount(total);
+    requestStarAlign();
   };
 
   const handleApplyWizardChannels = (
@@ -681,7 +724,7 @@ export default function App() {
               onClick={() => setUploadError(null)}
               className="text-rose-300 hover:text-white underline cursor-pointer"
             >
-              Kapat
+              {isEn ? 'Close' : 'Kapat'}
             </button>
           </div>
         )}
@@ -784,6 +827,7 @@ export default function App() {
               }}
               onRunAutopilot={handleRunAutopilot}
               onOpenSpccReport={() => setIsSpccOpen(true)}
+              lang={lang}
             />
           )}
 
@@ -963,8 +1007,11 @@ export default function App() {
         gAlign={gAlign}
         bAlign={bAlign}
         matchedStarsCount={matchedStarsCount}
-        objectName={autoResult?.detectedObject || rChannel?.name || 'Derin Uzay Hedefi'}
+        objectName={
+          autoResult?.detectedObject || rChannel?.name || (isEn ? 'Deep-Sky Target' : 'Derin Uzay Hedefi')
+        }
         onApplySpccFix={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
+        lang={lang}
       />
     </div>
   );
