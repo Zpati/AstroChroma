@@ -2,6 +2,7 @@ import {
   ImageChannelData,
   ChannelAlignment,
   ColorSettings,
+  ObjectCategory,
   PixelInspection,
 } from '../types/astronomy';
 
@@ -232,6 +233,19 @@ function applyMTF(x: number, m: number): number {
   if (Math.abs(m - 0.5) < 0.001) return x;
   return ((m - 1) * x) / ((2 * m - 1) * x - m);
 }
+
+type MonoTone = { outer: [number, number, number]; core: [number, number, number]; ridge: number };
+
+// Dogal paletin tek kanal renk tabani; dis gaz / cekirdek / H-alfa sirt karisimi
+const MONO_NATURAL_TONES: Record<ObjectCategory, MonoTone> = {
+  generic: { outer: [0.68, 0.86, 1.32], core: [1.18, 1.0, 0.78], ridge: 0.42 },
+  galaxy: { outer: [0.84, 0.92, 1.16], core: [1.2, 1.02, 0.74], ridge: 0.22 },
+  planetary_nebula: { outer: [1.3, 0.72, 0.78], core: [0.66, 1.06, 1.1], ridge: 0.3 },
+  nebula: { outer: [1.24, 0.76, 0.84], core: [1.1, 0.98, 0.9], ridge: 0.42 },
+  cluster: { outer: [0.74, 0.88, 1.28], core: [1.04, 1.0, 0.96], ridge: 0 },
+  planet: { outer: [1.02, 1.0, 0.97], core: [1.04, 1.0, 0.94], ridge: 0 },
+  moon: { outer: [1.01, 1.0, 0.98], core: [1.02, 1.0, 0.97], ridge: 0 },
+};
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -1068,6 +1082,10 @@ export function processAstronomicalImage(
 
   const coreShift = Math.max(-1, Math.min(1, settings.monoCoreTint ?? 0));
   const outerShift = Math.max(-1, Math.min(1, settings.monoOuterTint ?? 0));
+  const monoTone = MONO_NATURAL_TONES[settings.monoProfile ?? 'generic'] ?? MONO_NATURAL_TONES.generic;
+  // rStats.skyResid is the 15th percentile, so the sky median sits about one noise unit above it
+  const monoSkyNoise = Math.max(1e-5, rStats.skyNoise);
+  const monoSkyLevel = rStats.skyResid + monoSkyNoise;
 
   // Color temperature & tint
   const tNorm = settings.temperature / 100;
@@ -1110,9 +1128,14 @@ export function processAstronomicalImage(
   const gHistogram = new Array(256).fill(0);
   const bHistogram = new Array(256).fill(0);
 
-  const avgSkyNoise = (rStats.skyNoise + gStats.skyNoise + bStats.skyNoise) / 3;
-  const chromaGateLow = avgSkyNoise * 1.2;
-  const chromaGateHigh = avgSkyNoise * 3.8;
+  // Gate on the noisiest channel after its gain: a strongly boosted channel must not tint the sky
+  const gainedSkyNoise = Math.max(
+    rStats.skyNoise * finalGainR,
+    gStats.skyNoise * finalGainG,
+    bStats.skyNoise * finalGainB
+  );
+  const chromaGateLow = gainedSkyNoise * 1.2;
+  const chromaGateHigh = gainedSkyNoise * 3.8;
   const chromaSpan = Math.max(1e-5, chromaGateHigh - chromaGateLow);
 
   const palMode = settings.paletteMode;
@@ -1232,8 +1255,10 @@ export function processAstronomicalImage(
             (1 - coreWeight * 0.8) *
             smoothstep(0.015, 0.14, Math.max(0, sL - sEnv * 0.85));
 
+          // Empty sky stays gray: color only where the wide envelope rises clearly above the sky
+          const objectMask = smoothstep(0.5, 3, (envW - monoSkyLevel) / monoSkyNoise);
           const chromaMask =
-            smoothstep(0.06, 0.21, sL) * (1 - 0.68 * smoothstep(0.88, 0.995, sL));
+            smoothstep(0.06, 0.21, sL) * (1 - 0.68 * smoothstep(0.88, 0.995, sL)) * objectMask;
           const satGain = Math.max(0.25, Math.min(1.65, sat));
 
           let outerR = 0.72;
@@ -1266,17 +1291,20 @@ export function processAstronomicalImage(
           } else {
             // NASA SPCC Natural Synthesis:
             // Outer O/B sapphire arms + Hα crimson-magenta filament highlights + G2V stellar white-gold core
-            outerR = outerShift < 0 ? 0.68 + outerShift * 0.18 : 0.68 + outerShift * 0.48;
-            outerG = outerShift < 0 ? 0.86 - outerShift * 0.02 : 0.86 - outerShift * 0.16;
-            outerB = outerShift < 0 ? 1.32 - outerShift * 0.10 : 1.32 - outerShift * 0.36;
+            const [oR, oG, oB] = monoTone.outer;
+            const [cR, cG, cB] = monoTone.core;
+            outerR = outerShift < 0 ? oR + outerShift * 0.18 : oR + outerShift * 0.48;
+            outerG = outerShift < 0 ? oG - outerShift * 0.02 : oG - outerShift * 0.16;
+            outerB = outerShift < 0 ? oB - outerShift * 0.10 : oB - outerShift * 0.36;
             // Blend genuine Hα crimson-magenta into bright outer gas ridges
-            outerR = outerR * (1 - haRidge * 0.42) + 1.24 * (haRidge * 0.42);
-            outerG = outerG * (1 - haRidge * 0.42) + 0.66 * (haRidge * 0.42);
-            outerB = outerB * (1 - haRidge * 0.42) + 0.94 * (haRidge * 0.42);
+            const ridgeMix = haRidge * monoTone.ridge;
+            outerR = outerR * (1 - ridgeMix) + 1.24 * ridgeMix;
+            outerG = outerG * (1 - ridgeMix) + 0.66 * ridgeMix;
+            outerB = outerB * (1 - ridgeMix) + 0.94 * ridgeMix;
 
-            coreR = coreShift < 0 ? 1.18 + coreShift * 0.18 : 1.18 + coreShift * 0.18;
-            coreG = coreShift < 0 ? 1.00 - coreShift * 0.02 : 1.00 - coreShift * 0.08;
-            coreB = coreShift < 0 ? 0.78 - coreShift * 0.28 : 0.78 - coreShift * 0.24;
+            coreR = cR + coreShift * 0.18;
+            coreG = coreShift < 0 ? cG - coreShift * 0.02 : cG - coreShift * 0.08;
+            coreB = coreShift < 0 ? cB - coreShift * 0.28 : cB - coreShift * 0.24;
           }
 
           let extR = outerR * outerWeight + coreR * coreWeight;
@@ -1491,6 +1519,10 @@ export function processAstronomicalImage(
     const maps = [base.rLin, base.gLin, base.bLin].map((lin) => buildFaintMap(lin, width, height, base.borderMask));
     const gains = [finalGainR, finalGainG, finalGainB];
     const scaleFaint = faintScale(maps, gains);
+    // Inverse-variance weights: the combined significance leans on the cleanest channels
+    const sigmas = maps.map((m) => Math.max(m.sigma, m.noise, 1e-6));
+    const invVar = sigmas.map((s) => 1 / (s * s));
+    const zNorm = Math.sqrt(invVar[0] + invVar[1] + invVar[2]);
     for (let y = 0; y < outH; y++) {
       for (let x = 0; x < outW; x++) {
         const idx = y * outW + x;
@@ -1498,9 +1530,17 @@ export function processAstronomicalImage(
         if (base.borderMask[src]) continue;
         const u = (x + 0.5) / outW;
         const v = (y + 0.5) / outH;
-        let r = (sampleFaint(maps[0], u, v) * gains[0]) / scaleFaint;
-        let g = (sampleFaint(maps[1], u, v) * gains[1]) / scaleFaint;
-        let b = (sampleFaint(maps[2], u, v) * gains[2]) / scaleFaint;
+        const sr = sampleFaint(maps[0], u, v) - maps[0].sky;
+        const sg = sampleFaint(maps[1], u, v) - maps[1].sky;
+        const sb = sampleFaint(maps[2], u, v) - maps[2].sky;
+        const z = (sr * invVar[0] + sg * invVar[1] + sb * invVar[2]) / zNorm;
+        // Only lift signal that clearly stands above the sky; color only where it is strong
+        const gate = smoothstep(2.5, 6, z);
+        if (gate <= 0) continue;
+        const chromaConf = smoothstep(4, 10, z);
+        let r = (Math.max(0, sr) * gains[0]) / scaleFaint;
+        let g = (Math.max(0, sg) * gains[1]) / scaleFaint;
+        let b = (Math.max(0, sb) * gains[2]) / scaleFaint;
         if (palMode === 'hubble_sho') {
           [r, g, b] = [r, g * 0.85 + r * 0.15, b];
         } else if (palMode === 'narrowband_hoo') {
@@ -1509,8 +1549,8 @@ export function processAstronomicalImage(
         if (palMode === 'natural_rgb') g = Math.min(g, (r + b) / 2); // yesil lekeleri bastir
         const mean = (r + g + b) / 3;
         const lum = 0.299 * rFloat[idx] + 0.587 * gFloat[idx] + 0.114 * bFloat[idx];
-        const amount = faintAmt * 0.5 * (1 - smoothstep(0.25, 0.7, lum));
-        const lift = (c: number) => Math.min(1, Math.max(0, mean + (c - mean) * 1.4)) * amount;
+        const amount = faintAmt * 0.5 * (1 - smoothstep(0.25, 0.7, lum)) * gate;
+        const lift = (c: number) => Math.min(1, Math.max(0, mean + (c - mean) * 1.4 * chromaConf)) * amount;
         rFloat[idx] = Math.min(1, rFloat[idx] + lift(r));
         gFloat[idx] = Math.min(1, gFloat[idx] + lift(g));
         bFloat[idx] = Math.min(1, bFloat[idx] + lift(b));

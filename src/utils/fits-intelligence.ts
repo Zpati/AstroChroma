@@ -3,11 +3,12 @@ import {
   CalibrationPresetId,
   StretchAlgorithm,
   ColorSettings,
+  ObjectCategory,
 } from '../types/astronomy';
 
 export interface AutoCalibrationResult {
   detectedObject: string;
-  category: 'nebula' | 'planetary_nebula' | 'galaxy' | 'cluster' | 'planet' | 'moon' | 'generic';
+  category: ObjectCategory;
   categoryLabelTr: string;
   categoryLabelEn: string;
   preset: CalibrationPresetId;
@@ -605,8 +606,9 @@ export function computeAutoFITSConfiguration(
   const blackPoint = isDeepFits ? 0 : parseFloat(Math.max(0, Math.min(0.16, bgR * 0.45)).toFixed(3));
   const whitePoint = parseFloat(Math.max(0.75, Math.min(1.0, p99 * 1.05)).toFixed(3));
 
-  // Izgara tabanli arka plan cikarma, kareyi kaplayan bulutsuyu da siler
-  const abeEnabled = !isPlanetary && !isDeepFits;
+  // Izgara tabanli arka plan cikarma, kareyi kaplayan bulutsuyu da siler;
+  // galaksi ve kume genelde kareden kucuk, gradyan ise renklendirmeyi bozar
+  const abeEnabled = !isPlanetary && (!isDeepFits || category === 'galaxy' || category === 'cluster');
   const abeStrength = isPlanetary ? 0 : isCameraRgb ? 0.72 : 0.95;
   const zscaleEnabled = !isPlanetary;
   const zscaleContrast = category === 'galaxy' ? 0.34 : isCameraRgb ? 0.36 : 0.28;
