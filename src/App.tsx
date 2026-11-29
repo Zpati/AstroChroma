@@ -220,6 +220,7 @@ export default function App() {
         deartifactStrength: auto.deartifactStrength,
         monoCoreTint: auto.monoCoreTint,
         monoOuterTint: auto.monoOuterTint,
+        monoProfile: auto.category,
         hdrDustContrast: auto.hdrDustContrast,
         faintBoost: auto.faintBoost,
       }));
