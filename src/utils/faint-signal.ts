@@ -8,6 +8,9 @@ export interface FaintMap {
   width: number;
   height: number;
   noise: number;
+  /** Sky level and spread of the map, estimated from its lower tail */
+  sky: number;
+  sigma: number;
 }
 
 const CELL = 4;
@@ -81,10 +84,14 @@ export function buildFaintMap(lin: Float32Array, width: number, height: number, 
   }
   values.sort((a, b) => a - b);
   diffs.sort((a, b) => a - b);
-  const floor = values.length ? values[Math.floor(values.length * 0.05)] : 0;
+  const pct = (p: number) => (values.length ? values[Math.floor(values.length * p)] : 0);
+  const floor = pct(0.05);
   for (let i = 0; i < map.length; i++) map[i] = valid[i] ? Math.max(0, map[i] - floor) : 0;
 
-  return { data: map, width: w, height: h, noise: diffs.length ? diffs[diffs.length >> 1] : 0 };
+  // Gaussian lower tail: p20 = sky - 0.84 sigma, p2 = sky - 2.05 sigma. Holds while signal covers < ~60% of the frame
+  const sigma = Math.max(0, (pct(0.2) - pct(0.02)) / 1.21);
+  const sky = Math.max(0, pct(0.2) + 0.84 * sigma - floor);
+  return { data: map, width: w, height: h, noise: diffs.length ? diffs[diffs.length >> 1] : 0, sky, sigma };
 }
 
 /** Tam cozunurluk koordinatinda (0..1 oranlari) bilineer ornek */
@@ -136,4 +143,130 @@ export function faintScale(maps: FaintMap[], gains: number[]): number {
   lum.sort();
   const noise = Math.max(...maps.map((m, c) => m.noise * gains[c]));
   return Math.max(lum[Math.floor(n * 0.995)], noise * 6, 1e-6);
+}
+
+export interface SkySurface {
+  model: Float32Array;
+  /** Robust per-pixel noise of the data around the model */
+  sigma: number;
+}
+
+const SKY_BLOCK = 10;
+const SKY_DEGREE = 4;
+
+function solveLinear(a: number[][], b: number[]): number[] | null {
+  const n = b.length;
+  const m = a.map((row, i) => [...row, b[i]]);
+  for (let i = 0; i < n; i++) {
+    let p = i;
+    for (let k = i + 1; k < n; k++) if (Math.abs(m[k][i]) > Math.abs(m[p][i])) p = k;
+    if (Math.abs(m[p][i]) < 1e-12) return null;
+    [m[i], m[p]] = [m[p], m[i]];
+    for (let k = i + 1; k < n; k++) {
+      const f = m[k][i] / m[i][i];
+      for (let j = i; j <= n; j++) m[k][j] -= f * m[i][j];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = m[i][n];
+    for (let j = i + 1; j < n; j++) s -= m[i][j] * x[j];
+    x[i] = s / m[i][i];
+  }
+  return x;
+}
+
+/**
+ * Gokyuzu yuzeyi: 10x10 blok medyanlarina sigma kirpmali 4. derece polinom.
+ * Galaksi gibi kareden kucuk nesneler kirpmayla disarida kalir, gradyan ve kaide tamamen cikar.
+ */
+export function fitSkySurface(data: Float32Array, width: number, height: number, margin: number): SkySurface | null {
+  const bw = Math.floor(width / SKY_BLOCK);
+  const bh = Math.floor(height / SKY_BLOCK);
+  const px: number[] = [];
+  const py: number[] = [];
+  const pv: number[] = [];
+  const cell: number[] = [];
+  for (let by = 0; by < bh; by++) {
+    for (let bx = 0; bx < bw; bx++) {
+      cell.length = 0;
+      for (let y = by * SKY_BLOCK; y < (by + 1) * SKY_BLOCK; y++) {
+        if (y < margin || y >= height - margin) continue;
+        for (let x = bx * SKY_BLOCK; x < (bx + 1) * SKY_BLOCK; x++) {
+          const v = data[y * width + x];
+          if (x >= margin && x < width - margin && v > 0.001) cell.push(v);
+        }
+      }
+      if (cell.length < (SKY_BLOCK * SKY_BLOCK) / 2) continue;
+      cell.sort((a, b) => a - b);
+      px.push((((bx + 0.5) * SKY_BLOCK) / width) * 2 - 1);
+      py.push((((by + 0.5) * SKY_BLOCK) / height) * 2 - 1);
+      pv.push(cell[cell.length >> 1]);
+    }
+  }
+
+  const terms: [number, number][] = [];
+  for (let d = 0; d <= SKY_DEGREE; d++) for (let i = 0; i <= d; i++) terms.push([d - i, i]);
+  const nt = terms.length;
+  if (pv.length < nt * 4) return null;
+  const basis = (x: number, y: number, out: number[]) => {
+    for (let t = 0; t < nt; t++) out[t] = x ** terms[t][0] * y ** terms[t][1];
+  };
+
+  const f = new Array(nt).fill(0);
+  const keep = new Uint8Array(pv.length).fill(1);
+  const res = new Float32Array(pv.length);
+  let coef: number[] | null = null;
+  for (let iter = 0; iter < 8; iter++) {
+    const a = Array.from({ length: nt }, () => new Array(nt).fill(0));
+    const b = new Array(nt).fill(0);
+    for (let i = 0; i < pv.length; i++) {
+      if (!keep[i]) continue;
+      basis(px[i], py[i], f);
+      for (let r = 0; r < nt; r++) {
+        b[r] += f[r] * pv[i];
+        for (let c = 0; c < nt; c++) a[r][c] += f[r] * f[c];
+      }
+    }
+    const next = solveLinear(a, b);
+    if (!next) break;
+    coef = next;
+    const dev: number[] = [];
+    for (let i = 0; i < pv.length; i++) {
+      basis(px[i], py[i], f);
+      let m = 0;
+      for (let t = 0; t < nt; t++) m += f[t] * coef[t];
+      res[i] = pv[i] - m;
+      if (keep[i]) dev.push(Math.abs(res[i]));
+    }
+    dev.sort((x, y) => x - y);
+    const sig = Math.max(1e-7, 1.4826 * dev[dev.length >> 1]);
+    // Nesneler yalnizca gokyuzunun ustunde kalir; kirpma asimetrik
+    for (let i = 0; i < pv.length; i++) keep[i] = res[i] < 2.5 * sig && res[i] > -4 * sig ? 1 : 0;
+  }
+  if (!coef) return null;
+
+  const model = new Float32Array(width * height);
+  const rowTerms = new Float32Array(width * nt);
+  for (let x = 0; x < width; x++) {
+    const u = ((x + 0.5) / width) * 2 - 1;
+    for (let t = 0; t < nt; t++) rowTerms[x * nt + t] = u ** terms[t][0] * coef[t];
+  }
+  const yPow = new Float32Array(nt);
+  const resid: number[] = [];
+  for (let y = 0; y < height; y++) {
+    const v = ((y + 0.5) / height) * 2 - 1;
+    for (let t = 0; t < nt; t++) yPow[t] = v ** terms[t][1];
+    for (let x = 0; x < width; x++) {
+      let m = 0;
+      for (let t = 0; t < nt; t++) m += rowTerms[x * nt + t] * yPow[t];
+      const i = y * width + x;
+      model[i] = m;
+      if ((x + y) % 3 === 0 && data[i] > 0.001) resid.push(data[i] - m);
+    }
+  }
+  resid.sort((x, y) => x - y);
+  const mid = resid[resid.length >> 1] ?? 0;
+  const dev = resid.map((r) => Math.abs(r - mid)).sort((x, y) => x - y);
+  return { model, sigma: Math.max(1e-6, 1.4826 * (dev[dev.length >> 1] ?? 0)) };
 }

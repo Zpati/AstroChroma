@@ -58,6 +58,8 @@ export type UpscaleFactor = 1 | 2 | 4;
 
 export type WorkspaceMode = 'filtered' | 'monochrome';
 
+export type ObjectCategory = 'nebula' | 'planetary_nebula' | 'galaxy' | 'cluster' | 'planet' | 'moon' | 'generic';
+
 export interface ColorSettings {
   preset: CalibrationPresetId;
   paletteMode: PaletteMode;
@@ -95,6 +97,7 @@ export interface ColorSettings {
   // Single-Channel Morphological Colorization Controls (-1.0 to +1.0)
   monoCoreTint: number;
   monoOuterTint: number;
+  monoProfile?: ObjectCategory; // otomatik pilotun buldugu nesne turu, tek kanal renklendirmede
   // Linear Richardson-Lucy PSF Deconvolution, Noise Gate & Detail
   deconvIterations: number; // 0 to 8
   deconvPsfSigma: number; // 0.8 to 2.2 px

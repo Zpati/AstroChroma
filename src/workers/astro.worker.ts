@@ -7,7 +7,7 @@ import {
   processAstronomicalImage,
   ProcessedImageData,
 } from '../utils/astro-processing';
-import { autoAlignStars } from '../utils/star-aligner';
+import { autoAlignStars, StarAlignment } from '../utils/star-aligner';
 
 type WorkerRequest =
   | {
@@ -29,7 +29,7 @@ type WorkerRequest =
       jobId: number;
     };
 
-export type StarAlignResult = { dx: number; dy: number; matchedStars: number };
+export type StarAlignResult = StarAlignment;
 
 export type AstroWorkerResponse =
   | {
