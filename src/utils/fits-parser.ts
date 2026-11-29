@@ -1,130 +1,200 @@
 import { FITSHeader, ImageChannelData, AstroFilter } from '../types/astronomy';
 
+type FitsCard = { key: string; value: string; comment?: string };
+
+const BLOCK_SIZE = 2880;
+const CARD_SIZE = 80;
+const MAX_HDUS = 64;
+const STRUCTURAL_KEY = /^(SIMPLE|XTENSION|BITPIX|NAXIS\d*|EXTEND|PCOUNT|GCOUNT)$/;
+
+function parseCard(cardStr: string): FitsCard | null {
+  const key = cardStr.substring(0, 8).trim();
+  if (!key) return null;
+
+  let value = '';
+  let comment = '';
+  const eqIdx = cardStr.indexOf('=', 8);
+  if (eqIdx !== -1 && eqIdx < 12) {
+    const valCommentStr = cardStr.substring(eqIdx + 1).trimStart();
+    if (valCommentStr.startsWith("'")) {
+      // Tirnak icindeki '/' yorum degildir; '' kacisi tek tirnak demektir
+      let i = 1;
+      while (i < valCommentStr.length) {
+        if (valCommentStr[i] === "'") {
+          if (valCommentStr[i + 1] !== "'") break;
+          value += "'";
+          i += 2;
+          continue;
+        }
+        value += valCommentStr[i];
+        i++;
+      }
+      value = value.trim();
+      const rest = valCommentStr.substring(i + 1);
+      const slashIdx = rest.indexOf('/');
+      if (slashIdx !== -1) comment = rest.substring(slashIdx + 1).trim();
+    } else {
+      const slashIdx = valCommentStr.indexOf('/');
+      if (slashIdx !== -1) {
+        value = valCommentStr.substring(0, slashIdx).trim();
+        comment = valCommentStr.substring(slashIdx + 1).trim();
+      } else {
+        value = valCommentStr.trim();
+      }
+    }
+  } else {
+    // Comment or History card
+    comment = cardStr.substring(8).trim();
+  }
+  return { key, value, comment };
+}
+
+/** Reads one header (2880-byte blocks until END). Returns null if END is missing. */
+function readHeader(bytes: Uint8Array, start: number): { cards: FitsCard[]; dataStart: number } | null {
+  const cards: FitsCard[] = [];
+  for (let offset = start; offset + BLOCK_SIZE <= bytes.length; offset += BLOCK_SIZE) {
+    for (let c = 0; c < 36; c++) {
+      const cardOffset = offset + c * CARD_SIZE;
+      const cardStr = String.fromCharCode(...bytes.subarray(cardOffset, cardOffset + CARD_SIZE));
+      if (cardStr.substring(0, 8).trim() === 'END') {
+        return { cards, dataStart: offset + BLOCK_SIZE };
+      }
+      const card = parseCard(cardStr);
+      if (card) cards.push(card);
+    }
+  }
+  return null;
+}
+
+function cardValue(cards: FitsCard[], key: string): string | undefined {
+  return cards.find((c) => c.key.toUpperCase() === key)?.value;
+}
+
+function cardInt(cards: FitsCard[], key: string, fallback: number): number {
+  const v = parseInt(cardValue(cards, key) || '', 10);
+  return Number.isFinite(v) ? v : fallback;
+}
+
+/** Padded byte length of an HDU's data unit. */
+function dataUnitBytes(cards: FitsCard[]): number {
+  const naxis = cardInt(cards, 'NAXIS', 0);
+  if (naxis === 0) return 0;
+  let count = 1;
+  for (let n = 1; n <= naxis; n++) count *= cardInt(cards, `NAXIS${n}`, 0);
+  const bytes =
+    (Math.abs(cardInt(cards, 'BITPIX', 8)) / 8) *
+    cardInt(cards, 'GCOUNT', 1) *
+    (cardInt(cards, 'PCOUNT', 0) + count);
+  return Math.ceil(bytes / BLOCK_SIZE) * BLOCK_SIZE;
+}
+
+function isImageHdu(cards: FitsCard[], isPrimary: boolean): boolean {
+  if (!isPrimary && (cardValue(cards, 'XTENSION') || '').toUpperCase() !== 'IMAGE') return false;
+  return (
+    cardInt(cards, 'NAXIS', 0) >= 2 &&
+    cardInt(cards, 'NAXIS1', 0) > 0 &&
+    cardInt(cards, 'NAXIS2', 0) > 0
+  );
+}
+
 /**
  * Robust in-browser FITS (Flexible Image Transport System) parser.
- * Handles 8-bit, 16-bit (signed/unsigned with BZERO), 32-bit integer,
- * and 32/64-bit IEEE floating point FITS data files in Big-Endian format.
+ * Handles 8-bit, 16/32/64-bit integer (with BZERO/BSCALE/BLANK) and 32/64-bit
+ * IEEE floating point Big-Endian data, in the primary HDU or the first IMAGE extension.
  */
 export function parseFITS(buffer: ArrayBuffer, fileName: string, plane = 0): ImageChannelData {
   const bytes = new Uint8Array(buffer);
   const dataView = new DataView(buffer);
-  const cards: Array<{ key: string; value: string; comment?: string }> = [];
-  
-  let headerEndOffset = -1;
-  const BLOCK_SIZE = 2880;
-  const CARD_SIZE = 80;
 
-  // Read header blocks (2880 bytes each)
-  let offset = 0;
-  let reachedEnd = false;
-
-  while (offset + BLOCK_SIZE <= bytes.length && !reachedEnd) {
-    for (let c = 0; c < 36; c++) {
-      const cardOffset = offset + c * CARD_SIZE;
-      const cardBytes = bytes.subarray(cardOffset, cardOffset + CARD_SIZE);
-      const cardStr = String.fromCharCode(...cardBytes);
-      const key = cardStr.substring(0, 8).trim();
-
-      if (key === 'END') {
-        reachedEnd = true;
-        headerEndOffset = offset + BLOCK_SIZE; // Data starts at next 2880-byte block
-        break;
-      }
-
-      if (key) {
-        let value = '';
-        let comment = '';
-        const eqIdx = cardStr.indexOf('=', 8);
-        if (eqIdx !== -1 && eqIdx < 12) {
-          const valCommentStr = cardStr.substring(eqIdx + 1);
-          const slashIdx = valCommentStr.indexOf('/');
-          if (slashIdx !== -1) {
-            value = valCommentStr.substring(0, slashIdx).trim();
-            comment = valCommentStr.substring(slashIdx + 1).trim();
-          } else {
-            value = valCommentStr.trim();
-          }
-        } else {
-          // Comment or History card
-          comment = cardStr.substring(8).trim();
-        }
-        // Clean single quotes if string
-        if (value.startsWith("'") && value.endsWith("'")) {
-          value = value.substring(1, value.length - 1).trim();
-        }
-        cards.push({ key, value, comment });
-      }
-    }
-    offset += BLOCK_SIZE;
-  }
-
-  if (headerEndOffset === -1) {
+  const primary = readHeader(bytes, 0);
+  if (!primary) {
     throw new Error('Geçersiz FITS dosyası: Header sonu (END bloğu) bulunamadı.');
   }
 
-  // Helper to extract key value
-  const getCardValue = (keyToFind: string): string | undefined => {
-    const card = cards.find(c => c.key.toUpperCase() === keyToFind.toUpperCase());
-    return card ? card.value : undefined;
-  };
-
-  const bitpix = parseInt(getCardValue('BITPIX') || '16', 10);
-  const naxis = parseInt(getCardValue('NAXIS') || '2', 10);
-  const naxis1 = parseInt(getCardValue('NAXIS1') || '0', 10);
-  const naxis2 = parseInt(getCardValue('NAXIS2') || '0', 10);
-  const bzero = parseFloat(getCardValue('BZERO') || '0');
-  const bscale = parseFloat(getCardValue('BSCALE') || '1');
-  const telescope = getCardValue('TELESCOP') || getCardValue('OBSERVAT') || 'MicroObservatory';
-  const objectName = getCardValue('OBJECT') || getCardValue('TARGET') || 'Bilinmeyen Nesne';
-  const rawFilter = getCardValue('FILTER') || getCardValue('FILTNAM') || '';
-  const exptime = parseFloat(getCardValue('EXPTIME') || getCardValue('EXPOSURE') || '0');
-  const dateObs = getCardValue('DATE-OBS') || getCardValue('DATE') || '';
-  const instrument = getCardValue('INSTRUME') || 'MicroObservatory CCD';
-  const observer = getCardValue('OBSERVER') || getCardValue('AUTHOR') || '';
-
-  if (naxis < 2 || naxis1 <= 0 || naxis2 <= 0) {
-    throw new Error(`Desteklenmeyen FITS boyutu: ${naxis1}x${naxis2} (NAXIS=${naxis})`);
+  // Goruntu ana HDU'da degilse (NAXIS=0, Hubble/JWST gibi) ilk IMAGE uzantisini bul
+  let image = primary;
+  let sawCompressed = false;
+  if (!isImageHdu(primary.cards, true)) {
+    let next: typeof primary | null = null;
+    let offset = primary.dataStart + dataUnitBytes(primary.cards);
+    for (let n = 0; n < MAX_HDUS && offset < bytes.length; n++) {
+      const hdu = readHeader(bytes, offset);
+      if (!hdu) break;
+      if (isImageHdu(hdu.cards, false)) {
+        next = hdu;
+        break;
+      }
+      if ((cardValue(hdu.cards, 'ZIMAGE') || '').toUpperCase() === 'T') sawCompressed = true;
+      offset = hdu.dataStart + dataUnitBytes(hdu.cards);
+    }
+    if (!next) {
+      if (sawCompressed) {
+        throw new Error(
+          'Sıkıştırılmış FITS (tile-compressed, .fz) henüz desteklenmiyor. Dosyayı önce funpack ile açın.'
+        );
+      }
+      const naxis = cardInt(primary.cards, 'NAXIS', 2);
+      throw new Error(
+        `Desteklenmeyen FITS boyutu: ${cardInt(primary.cards, 'NAXIS1', 0)}x${cardInt(primary.cards, 'NAXIS2', 0)} (NAXIS=${naxis})`
+      );
+    }
+    image = next;
   }
+
+  const imgCards = image.cards;
+  const headerEndOffset = image.dataStart;
+  // Metadata often lives only in the primary header when the image is in an extension
+  const meta = (key: string): string | undefined =>
+    cardValue(imgCards, key) || (image === primary ? undefined : cardValue(primary.cards, key));
+
+  const bitpix = cardInt(imgCards, 'BITPIX', 16);
+  const naxis = cardInt(imgCards, 'NAXIS', 2);
+  const naxis1 = cardInt(imgCards, 'NAXIS1', 0);
+  const naxis2 = cardInt(imgCards, 'NAXIS2', 0);
+  const bzero = parseFloat(cardValue(imgCards, 'BZERO') || '0');
+  const bscale = parseFloat(cardValue(imgCards, 'BSCALE') || '1');
+  const blankStr = bitpix > 0 ? cardValue(imgCards, 'BLANK') : undefined;
+  const blank = blankStr !== undefined ? parseInt(blankStr, 10) : NaN;
+  const telescope = meta('TELESCOP') || meta('OBSERVAT') || 'MicroObservatory';
+  const objectName = meta('OBJECT') || meta('TARGET') || 'Bilinmeyen Nesne';
+  const rawFilter = meta('FILTER') || meta('FILTNAM') || '';
+  const exptime = parseFloat(meta('EXPTIME') || meta('EXPOSURE') || '0');
+  const dateObs = meta('DATE-OBS') || meta('DATE') || '';
+  const instrument = meta('INSTRUME') || 'MicroObservatory CCD';
+  const observer = meta('OBSERVER') || meta('AUTHOR') || '';
+
+  const readRaw: ((p: number) => number) | null =
+    bitpix === 8 ? (p) => dataView.getUint8(p)
+    : bitpix === 16 ? (p) => dataView.getInt16(p, false)
+    : bitpix === 32 ? (p) => dataView.getInt32(p, false)
+    : bitpix === 64 ? (p) => Number(dataView.getBigInt64(p, false))
+    : bitpix === -32 ? (p) => dataView.getFloat32(p, false)
+    : bitpix === -64 ? (p) => dataView.getFloat64(p, false)
+    : null;
+  if (!readRaw) {
+    throw new Error(`Desteklenmeyen FITS BITPIX değeri: ${bitpix}`);
+  }
+  // FITS physical value: BZERO + BSCALE * raw. BLANK marks missing integer pixels.
+  const readPhysical = (p: number): number => {
+    const raw = readRaw(p);
+    return raw === blank ? NaN : bzero + bscale * raw;
+  };
 
   const numPixels = naxis1 * naxis2;
   const rawFloats = new Float32Array(numPixels);
-  const planes = naxis === 3 ? parseInt(getCardValue('NAXIS3') || '1', 10) : 1;
+  const planes = naxis >= 3 ? cardInt(imgCards, 'NAXIS3', 1) : 1;
   const bytesPerPixel = Math.abs(bitpix) / 8;
   let readPtr = headerEndOffset + Math.min(plane, planes - 1) * numPixels * bytesPerPixel;
 
   let minVal = Infinity;
   let maxVal = -Infinity;
 
-  // Read pixel data based on BITPIX
   for (let i = 0; i < numPixels; i++) {
-    let val = 0;
-    if (readPtr >= buffer.byteLength) break;
+    if (readPtr + bytesPerPixel > buffer.byteLength) break;
+    const val = readPhysical(readPtr);
+    readPtr += bytesPerPixel;
 
-    if (bitpix === 8) {
-      val = dataView.getUint8(readPtr);
-      readPtr += 1;
-    } else if (bitpix === 16) {
-      // Big-endian 16-bit signed integer
-      val = dataView.getInt16(readPtr, false);
-      readPtr += 2;
-    } else if (bitpix === 32) {
-      // Big-endian 32-bit signed integer
-      val = dataView.getInt32(readPtr, false);
-      readPtr += 4;
-    } else if (bitpix === -32) {
-      // Big-endian IEEE single float
-      val = dataView.getFloat32(readPtr, false);
-      readPtr += 4;
-    } else if (bitpix === -64) {
-      // Big-endian IEEE double float
-      val = dataView.getFloat64(readPtr, false);
-      readPtr += 8;
-    }
-
-    // Apply FITS physical value scaling: Value = BZERO + BSCALE * raw
-    val = bzero + bscale * val;
-
-    if (!isNaN(val) && isFinite(val)) {
+    if (Number.isFinite(val)) {
       if (val < minVal) minVal = val;
       if (val > maxVal) maxVal = val;
     }
@@ -138,19 +208,13 @@ export function parseFITS(buffer: ArrayBuffer, fileName: string, plane = 0): Ima
 
   // Kanallar arasi oranlari korumak icin ortak olcek:
   // RGB kupte tum duzlemlerin siniri, ayri dosyalarda basliktaki DATAMIN/DATAMAX
-  const dataMin = parseFloat(getCardValue('DATAMIN') || '');
-  const dataMax = parseFloat(getCardValue('DATAMAX') || '');
+  const dataMin = parseFloat(cardValue(imgCards, 'DATAMIN') || '');
+  const dataMax = parseFloat(cardValue(imgCards, 'DATAMAX') || '');
   if (planes > 1) {
     const end = Math.min(buffer.byteLength, headerEndOffset + planes * numPixels * bytesPerPixel);
     for (let p = headerEndOffset; p + bytesPerPixel <= end; p += bytesPerPixel) {
-      const raw =
-        bitpix === 8 ? dataView.getUint8(p)
-        : bitpix === 16 ? dataView.getInt16(p, false)
-        : bitpix === 32 ? dataView.getInt32(p, false)
-        : bitpix === -32 ? dataView.getFloat32(p, false)
-        : dataView.getFloat64(p, false);
-      const v = bzero + bscale * raw;
-      if (isFinite(v)) {
+      const v = readPhysical(p);
+      if (Number.isFinite(v)) {
         if (v < minVal) minVal = v;
         if (v > maxVal) maxVal = v;
       }
@@ -168,15 +232,21 @@ export function parseFITS(buffer: ArrayBuffer, fileName: string, plane = 0): Ima
   for (let y = 0; y < naxis2; y++) {
     const srcRow = naxis2 - 1 - y;
     for (let x = 0; x < naxis1; x++) {
-      const srcIdx = srcRow * naxis1 + x;
-      const destIdx = y * naxis1 + x;
-      const v = (rawFloats[srcIdx] - minVal) / range;
-      normalized[destIdx] = Math.max(0, Math.min(1, v));
+      const raw = rawFloats[srcRow * naxis1 + x];
+      // NaN / BLANK pixels have no signal; keep them at the black point
+      normalized[y * naxis1 + x] = Number.isFinite(raw)
+        ? Math.max(0, Math.min(1, (raw - minVal) / range))
+        : 0;
     }
   }
 
   // Auto-detect filter from header or filename
   const filterType = detectFilter(rawFilter, fileName);
+
+  const rawCards =
+    image === primary
+      ? imgCards
+      : [...imgCards, ...primary.cards.filter((c) => !STRUCTURAL_KEY.test(c.key))];
 
   const header: FITSHeader = {
     simple: true,
@@ -193,7 +263,7 @@ export function parseFITS(buffer: ArrayBuffer, fileName: string, plane = 0): Ima
     exptime,
     dateObs,
     observer,
-    rawCards: cards,
+    rawCards,
   };
 
   return {

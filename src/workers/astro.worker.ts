@@ -7,6 +7,7 @@ import {
   processAstronomicalImage,
   ProcessedImageData,
 } from '../utils/astro-processing';
+import { autoAlignStars } from '../utils/star-aligner';
 
 type WorkerRequest =
   | {
@@ -22,7 +23,13 @@ type WorkerRequest =
       gAlign: ChannelAlignment;
       bAlign: ChannelAlignment;
       settings: ColorSettings;
+    }
+  | {
+      type: 'align';
+      jobId: number;
     };
+
+export type StarAlignResult = { dx: number; dy: number; matchedStars: number };
 
 export type AstroWorkerResponse =
   | {
@@ -34,12 +41,22 @@ export type AstroWorkerResponse =
       type: 'error';
       jobId: number;
       message: string;
+    }
+  | {
+      type: 'aligned';
+      jobId: number;
+      g: StarAlignResult | null;
+      b: StarAlignResult | null;
+      message?: string;
     };
 
 let activeR: ImageChannelData | null = null;
 let activeG: ImageChannelData | null = null;
 let activeB: ImageChannelData | null = null;
 let activeLum: ImageChannelData | null = null;
+
+const post = (msg: AstroWorkerResponse, transfer: Transferable[] = []) =>
+  (self as unknown as Worker).postMessage(msg, transfer);
 
 self.onmessage = (e: MessageEvent<WorkerRequest>) => {
   const msg = e.data;
@@ -49,6 +66,20 @@ self.onmessage = (e: MessageEvent<WorkerRequest>) => {
     activeG = msg.gChannel;
     activeB = msg.bChannel;
     activeLum = msg.lumChannel;
+    return;
+  }
+
+  if (msg.type === 'align') {
+    // Always reply: the UI holds processing until this answer arrives
+    try {
+      const ref = activeR;
+      const align = (ch: ImageChannelData | null): StarAlignResult | null =>
+        ref && ch ? autoAlignStars(ref, ch) : null;
+      post({ type: 'aligned', jobId: msg.jobId, g: align(activeG), b: align(activeB) });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Star alignment error';
+      post({ type: 'aligned', jobId: msg.jobId, g: null, b: null, message });
+    }
     return;
   }
 
@@ -68,21 +99,10 @@ self.onmessage = (e: MessageEvent<WorkerRequest>) => {
       );
 
       // Zero-copy transfer of the output RGBA buffer back to the UI thread
-      (self as unknown as Worker).postMessage(
-        {
-          type: 'result',
-          jobId: msg.jobId,
-          result,
-        } satisfies AstroWorkerResponse,
-        [result.rgba.buffer]
-      );
+      post({ type: 'result', jobId: msg.jobId, result }, [result.rgba.buffer]);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Worker processing error';
-      (self as unknown as Worker).postMessage({
-        type: 'error',
-        jobId: msg.jobId,
-        message,
-      } satisfies AstroWorkerResponse);
+      post({ type: 'error', jobId: msg.jobId, message });
     }
   }
 };

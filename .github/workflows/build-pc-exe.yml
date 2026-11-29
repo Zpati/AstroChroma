@@ -2,12 +2,38 @@ name: Build AstroChroma Portable EXE
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches:
       - main
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
   build-windows-exe:
+    needs: check
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -17,9 +43,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build single-file Portable .exe
         run: npm run build:exe

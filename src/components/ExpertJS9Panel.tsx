@@ -26,6 +26,7 @@ import {
 } from '../types/astronomy';
 import { COLORMAPS, ColormapName } from '../utils/colormaps';
 import { loadAstronomicalFile } from '../utils/image-loader';
+import { effectiveUpscale } from '../utils/astro-processing';
 
 interface ExpertJS9PanelProps {
   mode: 'amateur' | 'expert';
@@ -62,6 +63,7 @@ interface ExpertJS9PanelProps {
   onResetJS9: () => void;
   onRunAutopilot: () => void;
   onOpenSpccReport: () => void;
+  lang?: 'tr' | 'en';
 }
 
 export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
@@ -99,7 +101,10 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
   onResetJS9,
   onRunAutopilot,
   onOpenSpccReport,
+  lang = 'tr',
 }) => {
+  const isEn = lang === 'en';
+  const outScale = effectiveUpscale(rChannel?.width || 650, rChannel?.height || 500, settings.upscaleFactor);
   const [tab, setTab] = useState<'pipeline' | 'js9' | 'channels'>('pipeline');
   const [activeAlignChannel, setActiveAlignChannel] = useState<'Green' | 'Blue'>('Green');
   const channelInputRef = useRef<HTMLInputElement>(null);
@@ -139,8 +144,8 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
       {/* Header & Mode Switcher */}
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
         <div>
-          <h2 className="text-sm font-semibold text-white">Uzman Paneli</h2>
-          <p className="text-xs text-slate-400">İşlem Hattı &amp; JS9-4L</p>
+          <h2 className="text-sm font-semibold text-white">{isEn ? 'Expert Panel' : 'Uzman Paneli'}</h2>
+          <p className="text-xs text-slate-400">{isEn ? 'Pipeline & JS9-4L' : 'İşlem Hattı & JS9-4L'}</p>
         </div>
 
         <div className="flex items-center p-1 bg-[#07090E] border border-slate-800 rounded-md">
@@ -152,7 +157,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Otopilot
+            {isEn ? 'Autopilot' : 'Otopilot'}
           </button>
           <button
             onClick={() => onModeChange('expert')}
@@ -162,7 +167,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            Uzman Paneli
+            {isEn ? 'Expert' : 'Uzman Paneli'}
           </button>
         </div>
       </div>
@@ -177,7 +182,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          Filtreli Çekim
+          {isEn ? 'Filtered RGB' : 'Filtreli Çekim'}
         </button>
         <button
           onClick={() => onWorkspaceModeChange('monochrome')}
@@ -187,7 +192,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          Siyah-Beyaz
+          {isEn ? 'Monochrome' : 'Siyah-Beyaz'}
         </button>
       </div>
 
@@ -200,7 +205,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
           }`}
         >
           <Cpu className="w-3.5 h-3.5" />
-          <span>İşlem Motoru</span>
+          <span>{isEn ? 'Pipeline' : 'İşlem Motoru'}</span>
         </button>
         <button
           onClick={() => setTab('js9')}
@@ -209,7 +214,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
           }`}
         >
           <Sliders className="w-3.5 h-3.5" />
-          <span>JS9 Ölçek</span>
+          <span>{isEn ? 'JS9 Scale' : 'JS9 Ölçek'}</span>
         </button>
         <button
           onClick={() => setTab('channels')}
@@ -218,7 +223,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
-          <span>Kanallar</span>
+          <span>{isEn ? 'Channels' : 'Kanallar'}</span>
         </button>
       </div>
 
@@ -234,12 +239,12 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
       {tab === 'pipeline' && (
         <div className="space-y-4 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-slate-200">Renk & Dar Bant Paleti</span>
+            <span className="font-semibold text-slate-200">{isEn ? 'Color & Narrowband Palette' : 'Renk & Dar Bant Paleti'}</span>
             <button
               onClick={onRunAutopilot}
               className="text-[11px] text-cyan-400 hover:text-cyan-300 cursor-pointer"
             >
-              Otomatik Kalibre Et
+              {isEn ? 'Auto Calibrate' : 'Otomatik Kalibre Et'}
             </button>
           </div>
 
@@ -251,10 +256,10 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
             }}
             className="w-full bg-[#07090E] border border-slate-700 rounded-md px-3 py-2 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-400"
           >
-            <option value="natural_rgb">Doğal RGB Birleştirme</option>
-            <option value="hubble_sho">Hubble Dar Bant (SHO: Altın-Turkuaz)</option>
-            <option value="narrowband_hoo">Dar Bant İki Renkli (HOO: Kızıl-Camgöbeği)</option>
-            <option value="monochrome_zscale">Monokrom (IRAF ZScale)</option>
+            <option value="natural_rgb">{isEn ? 'Natural RGB Composite' : 'Doğal RGB Birleştirme'}</option>
+            <option value="hubble_sho">{isEn ? 'Hubble Narrowband (SHO: Gold-Teal)' : 'Hubble Dar Bant (SHO: Altın-Turkuaz)'}</option>
+            <option value="narrowband_hoo">{isEn ? 'Bicolor Narrowband (HOO: Red-Cyan)' : 'Dar Bant İki Renkli (HOO: Kızıl-Camgöbeği)'}</option>
+            <option value="monochrome_zscale">{isEn ? 'Monochrome (IRAF ZScale)' : 'Monokrom (IRAF ZScale)'}</option>
           </select>
 
           {workspaceMode === 'filtered' && (
@@ -263,7 +268,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               className="w-full py-2 px-3 bg-[#080B11] hover:bg-slate-800/80 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <Activity className="w-3.5 h-3.5 shrink-0" />
-              <span>Renk Dengesi Raporu (tahmini)</span>
+              <span>{isEn ? 'Color Balance Report (estimate)' : 'Renk Dengesi Raporu (tahmini)'}</span>
             </button>
           )}
 
@@ -272,7 +277,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
             <div className="pt-2 space-y-2">
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>Tek Kanal Çekirdek Tonu</span>
+                  <span>{isEn ? 'Single-Channel Core Tint' : 'Tek Kanal Çekirdek Tonu'}</span>
                   <span className="font-mono tabular-nums text-amber-300">
                     {settings.monoCoreTint > 0
                       ? `+${Math.round(settings.monoCoreTint * 100)}`
@@ -293,7 +298,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               </div>
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>Tek Kanal Dış Gaz / Kol</span>
+                  <span>{isEn ? 'Single-Channel Outer Gas / Arms' : 'Tek Kanal Dış Gaz / Kol'}</span>
                   <span className="font-mono tabular-nums text-cyan-400">
                     {settings.monoOuterTint > 0
                       ? `+${Math.round(settings.monoOuterTint * 100)}`
@@ -318,7 +323,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
           {/* 2D ABE & IRAF ZScale */}
           <div className="space-y-2.5 pt-3 border-t border-slate-800">
             <label className="flex items-center justify-between cursor-pointer">
-              <span className="font-medium text-slate-200">2B Gradyan Temizliği (ABE)</span>
+              <span className="font-medium text-slate-200">{isEn ? '2D Gradient Removal (ABE)' : '2B Gradyan Temizliği (ABE)'}</span>
               <input
                 type="checkbox"
                 checked={settings.abeEnabled}
@@ -329,7 +334,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
             {settings.abeEnabled && (
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>ABE Çıkarma Şiddeti</span>
+                  <span>{isEn ? 'ABE Subtraction Strength' : 'ABE Çıkarma Şiddeti'}</span>
                   <span className="font-mono tabular-nums">{(settings.abeStrength * 100).toFixed(0)}%</span>
                 </div>
                 <input
@@ -345,7 +350,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
             )}
 
             <label className="flex items-center justify-between cursor-pointer pt-1">
-              <span className="font-medium text-slate-200">IRAF ZScale Otomatik Sınırlar</span>
+              <span className="font-medium text-slate-200">{isEn ? 'IRAF ZScale Auto Limits' : 'IRAF ZScale Otomatik Sınırlar'}</span>
               <input
                 type="checkbox"
                 checked={settings.zscaleEnabled}
@@ -356,7 +361,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
             {settings.zscaleEnabled && (
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>ZScale Kontrast Eğimi</span>
+                  <span>{isEn ? 'ZScale Contrast Slope' : 'ZScale Kontrast Eğimi'}</span>
                   <span className="font-mono tabular-nums">{settings.zscaleContrast.toFixed(2)}</span>
                 </div>
                 <input
@@ -374,7 +379,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
           {/* MTF & Arcsinh Stretch */}
           <div className="space-y-2.5 pt-3 border-t border-slate-800">
-            <span className="font-semibold text-slate-200 block">MTF & Arcsinh Esnetme</span>
+            <span className="font-semibold text-slate-200 block">{isEn ? 'MTF & Arcsinh Stretch' : 'MTF & Arcsinh Esnetme'}</span>
             <div className="grid grid-cols-4 gap-1 p-1 bg-[#07090E] border border-slate-800 rounded-md">
               {(['arcsinh', 'logarithmic', 'sqrt', 'linear'] as StretchAlgorithm[]).map((alg) => (
                 <button
@@ -393,7 +398,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>MTF Orta Ton Dengesi (m)</span>
+                <span>{isEn ? 'MTF Midtone Balance (m)' : 'MTF Orta Ton Dengesi (m)'}</span>
                 <span className="font-mono tabular-nums">{settings.midtoneBalance.toFixed(2)}</span>
               </div>
               <input
@@ -410,7 +415,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
             {settings.stretchAlgorithm === 'arcsinh' && (
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>Arcsinh Q (Dinamik Aralık)</span>
+                  <span>{isEn ? 'Arcsinh Q (Dynamic Range)' : 'Arcsinh Q (Dinamik Aralık)'}</span>
                   <span className="font-mono tabular-nums">{settings.arcsinhQ}</span>
                 </div>
                 <input
@@ -429,12 +434,12 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
           {/* LinearFit Star White Balance & Richardson-Lucy Deconvolution */}
           <div className="space-y-2.5 pt-3 border-t border-slate-800">
             <span className="font-semibold text-slate-200 block">
-              Beyaz Dengesi & RL PSF Deconvolution
+              {isEn ? 'White Balance & RL PSF Deconvolution' : 'Beyaz Dengesi & RL PSF Deconvolution'}
             </span>
 
             <label className="flex items-center justify-between cursor-pointer">
               <span className="font-medium text-slate-200">
-                Yıldız Beyaz Dengesi (LinearFit)
+                {isEn ? 'Star White Balance (LinearFit)' : 'Yıldız Beyaz Dengesi (LinearFit)'}
               </span>
               <input
                 type="checkbox"
@@ -448,7 +453,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Richardson-Lucy İterasyon</span>
+                <span>{isEn ? 'Richardson-Lucy Iterations' : 'Richardson-Lucy İterasyon'}</span>
                 <span className="font-mono tabular-nums">{settings.deconvIterations}</span>
               </div>
               <input
@@ -466,7 +471,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>PSF Optik Yarıçapı (σ px)</span>
+                <span>{isEn ? 'PSF Optical Radius (σ px)' : 'PSF Optik Yarıçapı (σ px)'}</span>
                 <span className="font-mono tabular-nums">{settings.deconvPsfSigma.toFixed(2)}</span>
               </div>
               <input
@@ -484,7 +489,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Gürültü Koruma Eşiği (σ MAD)</span>
+                <span>{isEn ? 'Noise Gate Threshold (σ MAD)' : 'Gürültü Koruma Eşiği (σ MAD)'}</span>
                 <span className="font-mono tabular-nums">{settings.noiseGateSigma.toFixed(1)}σ</span>
               </div>
               <input
@@ -502,7 +507,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Wavelet Detay Netleştirme</span>
+                <span>{isEn ? 'Wavelet Detail Sharpening' : 'Wavelet Detay Netleştirme'}</span>
                 <span className="font-mono tabular-nums">{(settings.detailBoost * 100).toFixed(0)}%</span>
               </div>
               <input
@@ -518,7 +523,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Koyu Uzay Gürültü Yumuşatma</span>
+                <span>{isEn ? 'Dark Sky Noise Smoothing' : 'Koyu Uzay Gürültü Yumuşatma'}</span>
                 <span className="font-mono tabular-nums">{(settings.noiseSmooth * 100).toFixed(0)}%</span>
               </div>
               <input
@@ -534,7 +539,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>SCNR Yeşil Sapma Temizliği</span>
+                <span>{isEn ? 'SCNR Green Cast Removal' : 'SCNR Yeşil Sapma Temizliği'}</span>
                 <span className="font-mono tabular-nums">{(settings.scnrStrength * 100).toFixed(0)}%</span>
               </div>
               <input
@@ -550,7 +555,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Yıldız Rengi Koruma (Yıldıza Göre)</span>
+                <span>{isEn ? 'Star Color Preservation' : 'Yıldız Rengi Koruma (Yıldıza Göre)'}</span>
                 <span className="font-mono tabular-nums">{(settings.starColorPreserve * 100).toFixed(0)}%</span>
               </div>
               <input
@@ -566,7 +571,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Toz Şeridi &amp; HDR Gaz Derinliği</span>
+                <span>{isEn ? 'Dust Lanes & HDR Gas Depth' : 'Toz Şeridi & HDR Gaz Derinliği'}</span>
                 <span className="font-mono tabular-nums text-amber-300">
                   {(settings.hdrDustContrast * 100).toFixed(0)}%
                 </span>
@@ -587,10 +592,10 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
           <div className="space-y-2.5 pt-3 border-t border-slate-800">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-slate-200">
-                Süper Çözünürlük & Restorasyon
+                {isEn ? 'Super-Resolution & Restoration' : 'Süper Çözünürlük & Restorasyon'}
               </span>
               <span className="font-mono text-[11px] text-cyan-400 tabular-nums">
-                {(rChannel?.width || 650) * settings.upscaleFactor}×{(rChannel?.height || 500) * settings.upscaleFactor}
+                {(rChannel?.width || 650) * outScale}×{(rChannel?.height || 500) * outScale}
               </span>
             </div>
 
@@ -605,14 +610,14 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {factor === 1 ? '1× Doğal' : factor === 2 ? '2× Drizzle' : '4× Ultra'}
+                  {factor === 1 ? (isEn ? '1× Native' : '1× Doğal') : factor === 2 ? '2× Drizzle' : '4× Ultra'}
                 </button>
               ))}
             </div>
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Detay Kurtarma (Edge-Directed)</span>
+                <span>{isEn ? 'Detail Recovery (Edge-Directed)' : 'Detay Kurtarma (Edge-Directed)'}</span>
                 <span className="font-mono tabular-nums">{(settings.recoverDetail * 100).toFixed(0)}%</span>
               </div>
               <input
@@ -628,7 +633,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Kenar Korumalı Denoise (Bilateral)</span>
+                <span>{isEn ? 'Edge-Preserving Denoise (Bilateral)' : 'Kenar Korumalı Denoise (Bilateral)'}</span>
                 <span className="font-mono tabular-nums">{(settings.edgeDenoise * 100).toFixed(0)}%</span>
               </div>
               <input
@@ -644,7 +649,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] text-slate-400">
-                <span>Artefakt & Bant Temizliği</span>
+                <span>{isEn ? 'Artifact & Banding Cleanup' : 'Artefakt & Bant Temizliği'}</span>
                 <span className="font-mono tabular-nums">{(settings.deartifactStrength * 100).toFixed(0)}%</span>
               </div>
               <input
@@ -666,13 +671,13 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
         <div className="space-y-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-200">Bilimsel Renk Haritası (LUT)</span>
+              <span className="text-xs font-semibold text-slate-200">{isEn ? 'Scientific Colormap (LUT)' : 'Bilimsel Renk Haritası (LUT)'}</span>
               <button
                 onClick={onResetJS9}
                 className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                <span>Sıfırla</span>
+                <span>{isEn ? 'Reset' : 'Sıfırla'}</span>
               </button>
             </div>
             <select
@@ -680,21 +685,21 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               onChange={(e) => onSetColormap(e.target.value as ColormapName | 'rgb')}
               className="w-full bg-[#07090E] border border-slate-700 rounded-md px-3 py-2 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-400"
             >
-              <option value="rgb">İşlem Hattı Çıktısı (RGB / SHO / HOO)</option>
+              <option value="rgb">{isEn ? 'Pipeline Output (RGB / SHO / HOO)' : 'İşlem Hattı Çıktısı (RGB / SHO / HOO)'}</option>
               {Object.values(COLORMAPS).map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nameTr}
+                  {isEn ? c.nameEn : c.nameTr}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="space-y-3.5 pt-3 border-t border-slate-800">
-            <span className="text-xs font-semibold text-slate-200 block">JS9 Parlaklık Sınırları</span>
+            <span className="text-xs font-semibold text-slate-200 block">{isEn ? 'JS9 Brightness Limits' : 'JS9 Parlaklık Sınırları'}</span>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Düşük Sınır (ADU)</span>
+                <span className="text-slate-400">{isEn ? 'Low Limit (ADU)' : 'Düşük Sınır (ADU)'}</span>
                 <div className="flex items-center gap-1 font-mono tabular-nums">
                   <button
                     onClick={() => setLowLimit(Math.max(0, +(lowLimit - 2).toFixed(1)))}
@@ -724,7 +729,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Yüksek Sınır (ADU)</span>
+                <span className="text-slate-400">{isEn ? 'High Limit (ADU)' : 'Yüksek Sınır (ADU)'}</span>
                 <div className="flex items-center gap-1 font-mono tabular-nums">
                   <button
                     onClick={() => setHighLimit(Math.max(lowLimit + 1, +(highLimit - 5).toFixed(1)))}
@@ -754,7 +759,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Esneme / Kontrast</span>
+                <span className="text-slate-400">{isEn ? 'Stretch / Contrast' : 'Esneme / Kontrast'}</span>
                 <span className="font-mono text-cyan-300 tabular-nums">{contrast.toFixed(2)}</span>
               </div>
               <input
@@ -770,7 +775,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Kayma / Yanlılık (Bias)</span>
+                <span className="text-slate-400">{isEn ? 'Bias' : 'Kayma / Yanlılık (Bias)'}</span>
                 <span className="font-mono text-cyan-300 tabular-nums">{bias.toFixed(2)}</span>
               </div>
               <input
@@ -792,10 +797,10 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
         <div className="space-y-3">
           {(
             [
-              { filter: 'Red' as AstroFilter, label: 'Kırmızı / Hα / SII', data: rChannel },
-              { filter: 'Green' as AstroFilter, label: 'Yeşil / O-III', data: gChannel },
-              { filter: 'Blue' as AstroFilter, label: 'Mavi / Hβ', data: bChannel },
-              { filter: 'Luminance' as AstroFilter, label: 'Netlik (L - Opsiyonel)', data: lumChannel },
+              { filter: 'Red' as AstroFilter, label: isEn ? 'Red / Hα / SII' : 'Kırmızı / Hα / SII', data: rChannel },
+              { filter: 'Green' as AstroFilter, label: isEn ? 'Green / O-III' : 'Yeşil / O-III', data: gChannel },
+              { filter: 'Blue' as AstroFilter, label: isEn ? 'Blue / Hβ' : 'Mavi / Hβ', data: bChannel },
+              { filter: 'Luminance' as AstroFilter, label: isEn ? 'Luminance (L - optional)' : 'Netlik (L - Opsiyonel)', data: lumChannel },
             ]
           ).map((slot) => (
             <div
@@ -810,14 +815,14 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                 />
               ) : (
                 <div className="w-10 h-10 rounded border border-dashed border-slate-700 bg-black flex items-center justify-center text-[10px] font-mono text-slate-600 shrink-0">
-                  BOŞ
+                  {isEn ? 'EMPTY' : 'BOŞ'}
                 </div>
               )}
 
               <div className="flex-1 min-w-0">
                 <div className="text-xs font-semibold text-slate-200 truncate">{slot.label}</div>
                 <div className="text-[11px] font-mono text-slate-400 truncate">
-                  {slot.data ? `${slot.data.name}` : 'Dosya seçilmedi'}
+                  {slot.data ? `${slot.data.name}` : isEn ? 'No file selected' : 'Dosya seçilmedi'}
                 </div>
               </div>
 
@@ -826,7 +831,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                   <button
                     onClick={() => onInspectFitsHeader(slot.data!)}
                     className="p-1.5 text-slate-400 hover:text-amber-300 hover:bg-slate-800 rounded cursor-pointer"
-                    title="FITS Başlığı"
+                    title={isEn ? 'FITS Header' : 'FITS Başlığı'}
                   >
                     <FileCode className="w-3.5 h-3.5" />
                   </button>
@@ -837,7 +842,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                     channelInputRef.current?.click();
                   }}
                   className="p-1.5 text-slate-400 hover:text-cyan-300 hover:bg-slate-800 rounded cursor-pointer"
-                  title="Dosya Yükle"
+                  title={isEn ? 'Upload File' : 'Dosya Yükle'}
                 >
                   <Upload className="w-3.5 h-3.5" />
                 </button>
@@ -845,7 +850,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                   <button
                     onClick={() => onSetChannel(slot.filter, null)}
                     className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-slate-800 rounded cursor-pointer"
-                    title="Kaldır"
+                    title={isEn ? 'Remove' : 'Kaldır'}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -861,7 +866,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               className="flex-1 py-2 px-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Crosshair className="w-3.5 h-3.5" />
-              <span>Yıldızları Hizala</span>
+              <span>{isEn ? 'Align Stars' : 'Yıldızları Hizala'}</span>
             </button>
             <button
               onClick={onToggleBlink}
@@ -884,7 +889,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                 activeAlignChannel === 'Green' ? 'bg-slate-800 text-emerald-300 font-semibold' : 'text-slate-400'
               }`}
             >
-              Yeşil (G)
+              {isEn ? 'Green (G)' : 'Yeşil (G)'}
             </button>
             <button
               onClick={() => setActiveAlignChannel('Blue')}
@@ -892,7 +897,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
                 activeAlignChannel === 'Blue' ? 'bg-slate-800 text-sky-300 font-semibold' : 'text-slate-400'
               }`}
             >
-              Mavi (B)
+              {isEn ? 'Blue (B)' : 'Mavi (B)'}
             </button>
           </div>
 
@@ -934,7 +939,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               </div>
             </div>
             <div className="p-2 bg-[#080B11] border border-slate-800 rounded text-center space-y-1">
-              <span className="text-[10px] text-slate-400 block">Açı</span>
+              <span className="text-[10px] text-slate-400 block">{isEn ? 'Angle' : 'Açı'}</span>
               <div className="flex items-center justify-between">
                 <button
                   onClick={() => setCurrAlign({ ...currAlign, angle: +(currAlign.angle - 0.2).toFixed(1) })}
@@ -961,10 +966,10 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               className="w-full bg-[#07090E] border border-slate-700 rounded-md px-3 py-1.5 text-xs text-slate-100 focus:outline-hidden focus:border-cyan-400"
             >
               <option value="microobservatory_standard">MicroObservatory KAF-0401E</option>
-              <option value="g2v_solar">G2V Güneş Dengesi</option>
-              <option value="nebula_emission">Emisyon Bulutsusu</option>
-              <option value="planetary_high_albedo">Gezegen & Ay</option>
-              <option value="neutral_linear">Ham Sensör (1:1:1)</option>
+              <option value="g2v_solar">{isEn ? 'G2V Solar Balance' : 'G2V Güneş Dengesi'}</option>
+              <option value="nebula_emission">{isEn ? 'Emission Nebula' : 'Emisyon Bulutsusu'}</option>
+              <option value="planetary_high_albedo">{isEn ? 'Planet & Moon' : 'Gezegen & Ay'}</option>
+              <option value="neutral_linear">{isEn ? 'Raw Sensor (1:1:1)' : 'Ham Sensör (1:1:1)'}</option>
             </select>
           </div>
         </div>

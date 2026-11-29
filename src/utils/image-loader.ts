@@ -2,6 +2,47 @@ import { ImageChannelData, AstroFilter } from '../types/astronomy';
 import { parseFITS, detectFilter } from './fits-parser';
 
 const MAX_RASTER_EDGE = 1280;
+const MAX_FITS_PIXELS = 25_000_000;
+
+/**
+ * Averages 2x2 blocks until the frame fits under maxPixels, so very large
+ * sensors do not exhaust memory in the processing pipeline.
+ */
+export function binLargeFrame(ch: ImageChannelData, maxPixels = MAX_FITS_PIXELS): ImageChannelData {
+  let { width, height, data } = ch;
+  let factor = 1;
+  while (width * height > maxPixels && width >= 2 && height >= 2) {
+    const w = Math.floor(width / 2);
+    const h = Math.floor(height / 2);
+    const out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = 2 * y * width + 2 * x;
+        out[y * w + x] = (data[i] + data[i + 1] + data[i + width] + data[i + width + 1]) * 0.25;
+      }
+    }
+    width = w;
+    height = h;
+    data = out;
+    factor *= 2;
+  }
+  if (factor === 1) return ch;
+  const note = {
+    key: 'HISTORY',
+    value: '',
+    comment: `AstroChroma ${factor}x${factor} bin: ${ch.width}x${ch.height} -> ${width}x${height}`,
+  };
+  return {
+    ...ch,
+    width,
+    height,
+    data,
+    fitsHeader: ch.fitsHeader && {
+      ...ch.fitsHeader,
+      rawCards: [...(ch.fitsHeader.rawCards ?? []), note],
+    },
+  };
+}
 
 async function decodeRasterImage(
   file: File
@@ -64,15 +105,16 @@ export async function loadAstronomicalChannels(file: File): Promise<ImageChannel
     // 3 duzlemli RGB FITS (Siril ciktisi gibi)
     if (first.fitsHeader?.naxis === 3 && buffer.byteLength >= 2880 + 3 * first.width * first.height * Math.abs(first.fitsHeader.bitpix || 16) / 8) {
       return (['Red', 'Green', 'Blue'] as const).map((filter, plane) => {
-        const ch = plane === 0 ? first : parseFITS(buffer, fileName, plane);
+        const ch = binLargeFrame(plane === 0 ? first : parseFITS(buffer, fileName, plane));
         ch.id = `${first.id}_${filter}`;
         ch.filter = filter;
         ch.previewUrl = createChannelThumbnail(ch);
         return ch;
       });
     }
-    first.previewUrl = createChannelThumbnail(first);
-    return [first];
+    const single = binLargeFrame(first);
+    single.previewUrl = createChannelThumbnail(single);
+    return [single];
   }
 
   const { width, height, pixels, origW, origH } = await decodeRasterImage(file);
@@ -212,7 +254,7 @@ export async function loadAstronomicalFile(
   if (isFits) {
     const buffer = await file.arrayBuffer();
     const plane = forcedFilter === 'Green' ? 1 : forcedFilter === 'Blue' ? 2 : 0;
-    const channel = parseFITS(buffer, fileName, plane);
+    const channel = binLargeFrame(parseFITS(buffer, fileName, plane));
     if (forcedFilter) {
       channel.filter = forcedFilter;
     }

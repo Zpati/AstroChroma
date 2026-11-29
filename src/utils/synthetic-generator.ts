@@ -1,10 +1,18 @@
 import { ImageChannelData, PresetSample } from '../types/astronomy';
 import { createChannelThumbnail } from './image-loader';
-import {
-  getHubbleLagoonFloat32,
-  HUBBLE_LAGOON_WIDTH,
-  HUBBLE_LAGOON_HEIGHT,
-} from './hubble-lagoon-data';
+
+const HUBBLE_LAGOON_WIDTH = 700;
+const HUBBLE_LAGOON_HEIGHT = 512;
+let lagoonPixels: Float32Array | null = null;
+let lagoonLoad: Promise<void> | null = null;
+
+/** Loads the bundled Hubble Lagoon frame (its own chunk, kept out of the main bundle). */
+export function preloadSampleData(): Promise<void> {
+  lagoonLoad ??= import('./hubble-lagoon-data').then((m) => {
+    lagoonPixels = m.getHubbleLagoonFloat32();
+  });
+  return lagoonLoad;
+}
 
 export const PRESET_SAMPLES: PresetSample[] = [
   {
@@ -122,14 +130,14 @@ export function generateSyntheticDataset(presetId: string): {
   green: ImageChannelData;
   blue: ImageChannelData;
 } {
-  // Use authentic 700x512 resolution for the Hubble Lagoon WFPC2 exposure
-  if (presetId === 'hubble_lagoon') {
+  // Use authentic 700x512 resolution for the Hubble Lagoon WFPC2 exposure.
+  // Until preloadSampleData() resolves, the procedural Lagoon below is used instead.
+  if (presetId === 'hubble_lagoon' && lagoonPixels) {
     const width = HUBBLE_LAGOON_WIDTH;
     const height = HUBBLE_LAGOON_HEIGHT;
     const numPixels = width * height;
 
-    // Load authentic 700x512 FITS luminance data
-    const baseLagoon = getHubbleLagoonFloat32();
+    const baseLagoon = lagoonPixels;
     const rData = new Float32Array(numPixels);
     const gData = new Float32Array(numPixels);
     const bData = new Float32Array(numPixels);
