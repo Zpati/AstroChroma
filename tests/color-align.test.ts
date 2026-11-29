@@ -193,6 +193,42 @@ test('nesne türü siyah-beyaz renk tonunu değiştirir', () => {
   assert.ok(nebula.rb > galaxy.rb + 6, `bulutsu R-B ${nebula.rb}, galaksi R-B ${galaxy.rb}`);
 });
 
+test('siyah-beyaz FITS gradyanı silinir, çekirdek sıcak, yıldızlar beyaz kalır', () => {
+  const r = rng(9);
+  const data = new Float32Array(W * H);
+  // Gradyan galaksiden guclu: soldan saga 0.02, galaksi tepe 0.012
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const d2 = ((x - 120) / 1.8) ** 2 + (y - 90) ** 2;
+      data[y * W + x] = 0.15 + 0.02 * (x / W) + 0.001 * r.gauss() + 0.012 * Math.exp(-d2 / (2 * 14 * 14));
+    }
+  for (const [sx, sy, peak] of STARS) addStar(data, W, H, sx, sy, peak * 0.1);
+  const mono = channel('grad', W, H, data, 'Luminance');
+  const res = processAstronomicalImage(mono, mono, mono, null, zero, zero, {
+    ...SETTINGS,
+    abeEnabled: true,
+    forceSingleMono: true,
+    faintBoost: 0.3,
+    blackPoint: 0,
+    monoProfile: 'galaxy',
+  });
+  const lum = (inside: (x: number, y: number) => boolean) => {
+    const v: number[] = [];
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) if (inside(x, y)) v.push(res.rgba[(y * W + x) * 4 + 1]);
+    return v.sort((a, b) => a - b)[v.length >> 1];
+  };
+  const left = lum((x, y) => isSky(x, y) && x < 50);
+  const right = lum((x, y) => isSky(x, y) && x > W - 50);
+  assert.ok(left <= 12 && right <= 12, `gökyüzü sol ${left}, sağ ${right}`);
+  const core = regionStats(res.rgba, isCore);
+  const disk = regionStats(res.rgba, (x, y) => Math.abs(y - 90) < 4 && Math.abs(x - 120) > 30 && Math.abs(x - 120) < 40);
+  assert.ok(core.rb >= 10, `çekirdek R-B ${core.rb}`);
+  assert.ok(disk.rb < core.rb - 10, `disk R-B ${disk.rb}, çekirdek ${core.rb}`);
+  const star = regionStats(res.rgba, (x, y) => STARS.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < 3));
+  assert.ok(star.spread <= 4, `yıldız renk farkı ${star.spread}`);
+});
+
 // Gercek kareler depoda yok; ASTROCHROMA_FITS_DIR icinde Red/Green/Blue FITS varsa calisir
 const fitsDir = process.env.ASTROCHROMA_FITS_DIR;
 test('gerçek R/G/B kareleri yıldızlarla hizalanır', { skip: !fitsDir && 'ASTROCHROMA_FITS_DIR yok' }, () => {
