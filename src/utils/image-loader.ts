@@ -60,9 +60,19 @@ export async function loadAstronomicalChannels(file: File): Promise<ImageChannel
 
   if (isFits) {
     const buffer = await file.arrayBuffer();
-    const channel = parseFITS(buffer, fileName);
-    channel.previewUrl = createChannelThumbnail(channel);
-    return [channel];
+    const first = parseFITS(buffer, fileName);
+    // 3 duzlemli RGB FITS (Siril ciktisi gibi)
+    if (first.fitsHeader?.naxis === 3 && buffer.byteLength >= 2880 + 3 * first.width * first.height * Math.abs(first.fitsHeader.bitpix || 16) / 8) {
+      return (['Red', 'Green', 'Blue'] as const).map((filter, plane) => {
+        const ch = plane === 0 ? first : parseFITS(buffer, fileName, plane);
+        ch.id = `${first.id}_${filter}`;
+        ch.filter = filter;
+        ch.previewUrl = createChannelThumbnail(ch);
+        return ch;
+      });
+    }
+    first.previewUrl = createChannelThumbnail(first);
+    return [first];
   }
 
   const { width, height, pixels, origW, origH } = await decodeRasterImage(file);
@@ -201,7 +211,8 @@ export async function loadAstronomicalFile(
 
   if (isFits) {
     const buffer = await file.arrayBuffer();
-    const channel = parseFITS(buffer, fileName);
+    const plane = forcedFilter === 'Green' ? 1 : forcedFilter === 'Blue' ? 2 : 0;
+    const channel = parseFITS(buffer, fileName, plane);
     if (forcedFilter) {
       channel.filter = forcedFilter;
     }

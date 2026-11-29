@@ -11,7 +11,8 @@
     "build:exe": "vite build && electron-builder --config electron-builder.yml --win portable",
     "preview": "vite preview",
     "clean": "node -e \"for (const p of ['dist', 'release']) require('fs').rmSync(p, { recursive: true, force: true })\"",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",
@@ -29,6 +30,7 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.0"
   }

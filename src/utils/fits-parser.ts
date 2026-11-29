@@ -5,7 +5,7 @@ import { FITSHeader, ImageChannelData, AstroFilter } from '../types/astronomy';
  * Handles 8-bit, 16-bit (signed/unsigned with BZERO), 32-bit integer,
  * and 32/64-bit IEEE floating point FITS data files in Big-Endian format.
  */
-export function parseFITS(buffer: ArrayBuffer, fileName: string): ImageChannelData {
+export function parseFITS(buffer: ArrayBuffer, fileName: string, plane = 0): ImageChannelData {
   const bytes = new Uint8Array(buffer);
   const dataView = new DataView(buffer);
   const cards: Array<{ key: string; value: string; comment?: string }> = [];
@@ -88,7 +88,9 @@ export function parseFITS(buffer: ArrayBuffer, fileName: string): ImageChannelDa
 
   const numPixels = naxis1 * naxis2;
   const rawFloats = new Float32Array(numPixels);
-  let readPtr = headerEndOffset;
+  const planes = naxis === 3 ? parseInt(getCardValue('NAXIS3') || '1', 10) : 1;
+  const bytesPerPixel = Math.abs(bitpix) / 8;
+  let readPtr = headerEndOffset + Math.min(plane, planes - 1) * numPixels * bytesPerPixel;
 
   let minVal = Infinity;
   let maxVal = -Infinity;
@@ -132,6 +134,30 @@ export function parseFITS(buffer: ArrayBuffer, fileName: string): ImageChannelDa
   if (minVal === Infinity || maxVal === -Infinity || maxVal <= minVal) {
     minVal = 0;
     maxVal = 1;
+  }
+
+  // Kanallar arasi oranlari korumak icin ortak olcek:
+  // RGB kupte tum duzlemlerin siniri, ayri dosyalarda basliktaki DATAMIN/DATAMAX
+  const dataMin = parseFloat(getCardValue('DATAMIN') || '');
+  const dataMax = parseFloat(getCardValue('DATAMAX') || '');
+  if (planes > 1) {
+    const end = Math.min(buffer.byteLength, headerEndOffset + planes * numPixels * bytesPerPixel);
+    for (let p = headerEndOffset; p + bytesPerPixel <= end; p += bytesPerPixel) {
+      const raw =
+        bitpix === 8 ? dataView.getUint8(p)
+        : bitpix === 16 ? dataView.getInt16(p, false)
+        : bitpix === 32 ? dataView.getInt32(p, false)
+        : bitpix === -32 ? dataView.getFloat32(p, false)
+        : dataView.getFloat64(p, false);
+      const v = bzero + bscale * raw;
+      if (isFinite(v)) {
+        if (v < minVal) minVal = v;
+        if (v > maxVal) maxVal = v;
+      }
+    }
+  } else if (dataMin <= minVal && dataMax >= maxVal && dataMax > dataMin) {
+    minVal = dataMin;
+    maxVal = dataMax;
   }
 
   // FITS coordinates: row 0 is bottom by standard convention.
@@ -183,50 +209,36 @@ export function parseFITS(buffer: ArrayBuffer, fileName: string): ImageChannelDa
   };
 }
 
+export type NarrowBand = 'S' | 'H' | 'O';
+
+/** Dar bant tespiti. Sayilar yalnizca tek basina gecerse sayilir (saat damgalari karismasin). */
+export function detectNarrowband(filterHeader: string, fileName: string): NarrowBand | null {
+  const match = (text: string): NarrowBand | null => {
+    const t = text.toLowerCase();
+    const token = (words: string) => new RegExp(`(^|[^a-z0-9])(${words})([^a-z0-9]|$)`).test(t);
+    if (token('sii|s-ii|s2|672(nm)?|sulfur')) return 'S';
+    if (token('ha|h-a|halpha|h-alpha|h_alpha|h alpha|656(nm)?|658(nm)?')) return 'H';
+    if (token('oiii|o-iii|o3|500(nm)?|501(nm)?|502(nm)?')) return 'O';
+    return null;
+  };
+  // Baslikta filtre yaziyorsa dosya adina bakilmaz
+  return filterHeader.trim() ? match(filterHeader) : match(fileName);
+}
+
 /**
- * Intelligent filter auto-detection matching MicroObservatory conventions:
- * 'red', 'donald_red', 'm42_r.fits', 'g.fits', 'green', 'blue', 'b.fits'
+ * Filtre tespiti: once FITS FILTER basligi, taninmazsa dosya adi.
  */
 export function detectFilter(filterHeader: string, fileName: string): AstroFilter {
-  const combined = `${filterHeader} ${fileName}`.toLowerCase();
-
-  if (
-    combined.includes('red') ||
-    combined.includes('656') ||
-    combined.includes('658') ||
-    combined.includes('672') ||
-    combined.includes('sii') ||
-    combined.includes('halpha') ||
-    combined.includes('h-alpha') ||
-    /(^|[^a-z0-9])(r|ha|s2|filt_r|filter_r)([^a-z0-9]|$)/.test(combined) ||
-    combined.includes('kırmızı')
-  ) {
-    return 'Red';
-  }
-  if (
-    combined.includes('green') ||
-    combined.includes('500') ||
-    combined.includes('502') ||
-    combined.includes('oiii') ||
-    /(^|[^a-z0-9])(g|o3|filt_g|filter_g)([^a-z0-9]|$)/.test(combined) ||
-    combined.includes('yeşil')
-  ) {
-    return 'Green';
-  }
-  if (
-    combined.includes('blue') ||
-    combined.includes('435') ||
-    combined.includes('486') ||
-    combined.includes('hbeta') ||
-    /(^|[^a-z0-9])(b|hb|filt_b|filter_b)([^a-z0-9]|$)/.test(combined) ||
-    combined.includes('mavi')
-  ) {
-    return 'Blue';
-  }
-  if (combined.includes('lum') || combined.includes('clear') || combined.includes('netlik')) {
-    return 'Luminance';
-  }
-
-  // Default fallback if unknown
-  return 'Red';
+  const match = (header: string, name: string): AstroFilter | null => {
+    const band = detectNarrowband(header, name);
+    if (band) return band === 'O' ? 'Green' : 'Red';
+    const t = (header || name).toLowerCase().replace(/\.(fits|fit|fts|png|jpe?g|gif|webp)$/, '');
+    const token = (words: string) => new RegExp(`(^|[^a-z0-9])(${words})([^a-z0-9]|$)`).test(t);
+    if (t.includes('red') || t.includes('kırmızı') || token('r|filt_r|filter_r')) return 'Red';
+    if (t.includes('green') || t.includes('yeşil') || token('g|v|filt_g|filter_g')) return 'Green';
+    if (t.includes('blue') || t.includes('mavi') || token('b|hb|filt_b|filter_b|486(nm)?')) return 'Blue';
+    if (t.includes('lum') || t.includes('clear') || t.includes('netlik')) return 'Luminance';
+    return null;
+  };
+  return (filterHeader.trim() ? match(filterHeader, '') : null) ?? match('', fileName) ?? 'Red';
 }

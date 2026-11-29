@@ -125,7 +125,7 @@ export function autoAlignStars(
     return { dx: 0, dy: 0, matchedStars: 0 };
   }
 
-  const searchRadius = 35;
+  const searchRadius = Math.round(Math.min(refChannel.width, refChannel.height) * 0.2);
   const shiftVotes: Array<{ dx: number; dy: number }> = [];
 
   for (const ref of refStars) {
@@ -168,8 +168,9 @@ export function autoAlignStars(
   avgDy /= bestCluster.length;
 
   return {
-    dx: parseFloat(avgDx.toFixed(2)),
-    dy: parseFloat(avgDy.toFixed(2)),
+    // processAstronomicalImage (x - dx) konumundan ornekliyor: duzeltme = ref - hedef
+    dx: parseFloat((-avgDx).toFixed(2)),
+    dy: parseFloat((-avgDy).toFixed(2)),
     matchedStars: bestCluster.length,
   };
 }

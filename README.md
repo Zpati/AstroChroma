@@ -23,7 +23,7 @@
 
 ## 🌌 What is AstroChroma?
 
-**AstroChroma** is a standalone desktop studio that transforms raw telescope **FITS** exposures (*Harvard-Smithsonian MicroObservatory / Own.pl*, NASA archives) and smartphone/DSLR night-sky photos into calibrated **True-Color RGB** or scientific narrowband (**Hubble SHO / HOO**) deep-space imagery in one click.
+**AstroChroma** is a standalone desktop studio that transforms raw telescope **FITS** exposures (*Harvard-Smithsonian MicroObservatory / Own.pl*, NASA archives) and smartphone/DSLR night-sky photos into **RGB composite** or **Hubble SHO / HOO** deep-space imagery in one click. Measured color is obtained from multi-filter or color-camera data; single monochrome frames use **artificial colorization** based on brightness and structure.
 
 ---
 
@@ -36,7 +36,7 @@
 ![ABE](https://img.shields.io/badge/Calibration-2D%20ABE%20%2B%20ZScale-0f172a?style=flat-square&labelColor=6366f1)
 ![Stretch](https://img.shields.io/badge/Stretch-Arcsinh%20%2B%20MTF-0f172a?style=flat-square&labelColor=8b5cf6)
 ![Deconv](https://img.shields.io/badge/Sharpening-RL%20PSF%20Deconvolution-0f172a?style=flat-square&labelColor=10b981)
-![SPCC](https://img.shields.io/badge/Color-NASA%20SPCC%20%2B%20SCNR-0f172a?style=flat-square&labelColor=f59e0b)
+![SPCC](https://img.shields.io/badge/Color-Star%20Balance%20%2B%20SCNR-0f172a?style=flat-square&labelColor=f59e0b)
 
 </div>
 
@@ -44,25 +44,27 @@
 
 ## ✨ Features
 
-- **⚡ 1-Click NASA Autopilot:** Automatically performs background extraction, star alignment, white balance, and dynamic range calibration.
-- **🔭 Automatic Star Alignment:** Sub-pixel star registration across multi-filter (`R / G / B / Hα / O-III / S-II`) exposures.
-- **🎨 Scientific Gas Palettes & Monochrome Colorization:** True-Color (`RGB`), Hubble (`SHO`), Narrowband (`HOO`), NASA Monochrome, and 4-layer structural colorization for single-channel images.
+- **⚡ 1-Click Autopilot:** Automatically performs background extraction, star alignment, white balance, and dynamic range calibration.
+- **🔭 Automatic Star Alignment:** Sub-pixel star registration across multi-filter (`R / G / B / Hα / O-III / S-II`) exposures and 3-plane RGB FITS cubes.
+- **🎨 Scientific Gas Palettes & Monochrome Colorization:** Natural Color (`RGB`), Hubble (`SHO`), Narrowband (`HOO`), Monochrome, plus brightness/structure-based **artificial** colorization for single-channel frames.
+- **🧮 Frame Calibration & Stacking:** Dark / flat / bias calibration and star-aligned (translation-only) sigma-clipped stacking via **Stack Frames**.
+- **💾 Linear Scientific Export:** Export aligned linear data as **16-bit TIFF** or **32-bit FITS** (without display stretch), alongside high-resolution PNG/JPEG.
 - **🔬 Expert Panel & JS9 Analysis Tools:** Aperture Photometry (`Flux / SNR`), Line Cut Intensity Plot, 3D Surface Luminance Plot, 9×9 Pixel Value Matrix, and `RA/DEC` coordinate readout.
 - **🌐 Bilingual UI (`EN / TR`):** Instant Turkish and English interface switching right from the top bar.
-- **🖼️ Super-Resolution & Export:** `1×`, `2× HD`, and `4× Ultra` upscaling with high-resolution PNG/JPEG export.
+- **🖼️ Super-Resolution:** `1×`, `2× HD`, and `4× Ultra` upscaling.
 
 ---
 
 ## 📸 Screenshots
 
-### 1. NASA Autopilot — 3-Column Studio Layout
+### 1. Autopilot — 3-Column Studio Layout
 *Data & Autopilot on the left, sticky deep-space viewport in the center, and palettes & fine-tuning sliders on the right.*
 
 <div align="center">
   <img src="docs/images/screenshot-sho.png" alt="AstroChroma Autopilot Studio View" width="100%" />
 </div>
 
-### 2. Expert Panel — NASA Pipeline & JS9 Controls
+### 2. Expert Panel — Processing Pipeline & JS9 Controls
 *2D Gradient Extraction (ABE), IRAF ZScale auto-limits, MTF & Arcsinh stretch, LinearFit, and Richardson-Lucy PSF Deconvolution.*
 
 <div align="center">
@@ -73,8 +75,8 @@
 
 ## 📘 User Guides
 
-- 🇺🇸 **[English User Guide](docs/USER_GUIDE_EN.md)** — Step-by-step guide for loading FITS/camera images, Autopilot & Expert controls, and exporting results.
-- 🇹🇷 **[Türkçe Kullanım Kılavuzu](docs/USER_GUIDE_TR.md)** — Dosya yükleme, Otopilot kalibrasyonu, Uzman Paneli ayarları ve yüksek kalite dışa aktarma rehberi.
+- 🇺🇸 **[English User Guide](docs/USER_GUIDE_EN.md)** — Loading FITS/camera images, Frame Stacking, Autopilot & Expert controls, and linear TIFF/FITS export.
+- 🇹🇷 **[Türkçe Kullanım Kılavuzu](docs/USER_GUIDE_TR.md)** — Dosya yükleme, Kare Birleştirme, Otopilot/Uzman Paneli ve doğrusal TIFF/FITS dışa aktarma rehberi.
 
 ---
 

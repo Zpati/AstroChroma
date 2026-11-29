@@ -23,6 +23,9 @@ import {
   AutoCalibrationResult,
 } from './utils/fits-intelligence';
 import { autoAlignStars } from './utils/star-aligner';
+import { assignNarrowband } from './utils/channel-assign';
+import { StackModal } from './components/StackModal';
+import { linearPlanes } from './utils/linear-planes';
 import { ColormapName } from './utils/colormaps';
 
 import { StudioHeader } from './components/StudioHeader';
@@ -37,6 +40,7 @@ import { ExportModal } from './components/ExportModal';
 import { SpccReportModal } from './components/SpccReportModal';
 
 export default function App() {
+  const [isStackOpen, setIsStackOpen] = useState(false);
   const [lang, setLang] = useState<'tr' | 'en'>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('astrochroma_lang');
@@ -492,13 +496,14 @@ export default function App() {
   };
 
   // Handle Multi-file / Single-file Drag & Drop Upload
-  const handleBatchUpload = async (files: FileList) => {
+  const handleBatchUpload = async (files: FileList, preloaded?: ImageChannelData[]) => {
     setIsProcessing(true);
     setUploadError(null);
     setActivePresetId('custom');
 
     try {
       const loadedGroups: ImageChannelData[][] = [];
+      if (preloaded) loadedGroups.push(...preloaded.map((c) => [c]));
       for (let i = 0; i < files.length; i++) {
         const channels = await loadAstronomicalChannels(files[i]);
         loadedGroups.push(channels);
@@ -519,6 +524,23 @@ export default function App() {
       }
 
       const loaded = loadedGroups.flat();
+
+      if (loaded.some((c) => c.width !== loaded[0].width || c.height !== loaded[0].height)) {
+        throw new Error('Kanalların piksel boyutları aynı olmalı. Aynı boyutta kareler seçin.');
+      }
+
+      const narrow = loaded.length > 1 ? assignNarrowband(loaded) : null;
+      if (narrow) {
+        setRChannel(narrow.r);
+        setGChannel(narrow.g);
+        setBChannel(narrow.b);
+        setLumChannel(null);
+        applyAutoFITS(narrow.r, narrow.g, narrow.b);
+        setActiveColormap('rgb');
+        setWorkspaceMode('filtered');
+        setSettings((prev) => ({ ...prev, forceSingleMono: false, paletteMode: narrow.palette }));
+        return;
+      }
 
       if (loaded.length === 1) {
         // Single monochrome file uploaded
@@ -640,6 +662,7 @@ export default function App() {
           setIsHeaderOpen(true);
         }}
         onExport={() => setIsExportOpen(true)}
+        onOpenStack={() => setIsStackOpen(true)}
         hasImage={!!processed}
         lang={lang}
         onLangChange={handleLangChange}
@@ -881,7 +904,23 @@ export default function App() {
         lang={lang}
       />
 
+      <StackModal
+        isOpen={isStackOpen}
+        onClose={() => setIsStackOpen(false)}
+        onStacked={(channels) => handleBatchUpload([] as unknown as FileList, channels)}
+        lang={lang}
+      />
+
       <ExportModal
+        getLinearPlanes={() =>
+          rChannel
+            ? {
+                planes: linearPlanes(rChannel, gChannel, bChannel, gAlign, bAlign),
+                width: rChannel.width,
+                height: rChannel.height,
+              }
+            : null
+        }
         isOpen={isExportOpen}
         onClose={() => setIsExportOpen(false)}
         processed={processed}

@@ -27,9 +27,9 @@
 
 ## 🌌 AstroChroma Nedir?
 
-**AstroChroma**, teleskoplardan (*MicroObservatory / Own.pl*, NASA arşivleri) alınan ham **FITS** pozlamalarını ve akıllı telefon/DSLR ile çekilen gece gökyüzü fotoğraflarını tek tıkla gerçek renkli (**True-Color RGB**) veya bilimsel dar bant (**Hubble SHO / HOO**) derin uzay görüntülerine dönüştüren masaüstü stüdyosudur.
+**AstroChroma**, teleskoplardan (*MicroObservatory / Own.pl*, NASA arşivleri) alınan ham **FITS** pozlamalarını ve akıllı telefon/DSLR ile çekilen gece gökyüzü fotoğraflarını tek tıkla **RGB birleştirme** veya bilimsel dar bant (**Hubble SHO / HOO**) derin uzay görüntülerine dönüştüren masaüstü stüdyosudur. Ölçüme dayalı renk yalnızca filtreli veya renkli kamera verisinde elde edilir; tek siyah-beyaz karede renkler **yapaydır**.
 
-> **AstroChroma** transforms raw telescope **FITS** exposures (*MicroObservatory / Own.pl*, NASA archives) and smartphone/DSLR night-sky photos into calibrated **True-Color RGB** or **Hubble SHO / HOO** deep-space imagery in one click.
+> **AstroChroma** transforms raw telescope **FITS** exposures (*MicroObservatory / Own.pl*, NASA archives) and smartphone/DSLR night-sky photos into **RGB composite** or **Hubble SHO / HOO** deep-space imagery in one click.
 
 ---
 
@@ -42,7 +42,7 @@
 ![ABE](https://img.shields.io/badge/Kalibrasyon-2D%20ABE%20%2B%20ZScale-0f172a?style=flat-square&labelColor=6366f1)
 ![Stretch](https://img.shields.io/badge/Esnetme-Arcsinh%20%2B%20MTF-0f172a?style=flat-square&labelColor=8b5cf6)
 ![Deconv](https://img.shields.io/badge/Netle%C5%9Ftirme-RL%20PSF%20Deconvolution-0f172a?style=flat-square&labelColor=10b981)
-![SPCC](https://img.shields.io/badge/Renk-NASA%20SPCC%20%2B%20SCNR-0f172a?style=flat-square&labelColor=f59e0b)
+![SPCC](https://img.shields.io/badge/Renk-Y%C4%B1ld%C4%B1z%20dengesi%20%2B%20SCNR-0f172a?style=flat-square&labelColor=f59e0b)
 
 </div>
 
@@ -50,9 +50,11 @@
 
 ## ✨ Özellikler / Features
 
-- **⚡ Tek Tık NASA Otopilot:** Arka plan temizliği, yıldız hizalama, beyaz dengesi ve dinamik aralık kalibrasyonunu otomatik uygular.
+- **⚡ Tek Tık Otopilot:** Arka plan temizliği, yıldız hizalama, beyaz dengesi ve dinamik aralık kalibrasyonunu otomatik uygular.
 - **🔭 Otomatik Yıldız Hizalama:** Çoklu filtre (`R / G / B / Hα / O-III / S-II`) pozlamalarını yıldız noktalarına göre piksel hassasiyetinde hizalar.
-- **🎨 Bilimsel Gaz Paletleri & Siyah-Beyaz Renklendirme:** Doğal Gerçek Renk (`RGB`), Hubble (`SHO`), Dar Bant (`HOO`), NASA Monokrom ve tek kanallı görüntüler için 4 katmanlı yapısal renklendirme.
+- **🎨 Bilimsel Gaz Paletleri & Siyah-Beyaz Renklendirme:** Doğal Renk (`RGB`), Hubble (`SHO`), Dar Bant (`HOO`), Monokrom, ayrıca tek kanallı görüntüler için parlaklık ve yapıya dayalı **yapay** renklendirme.
+- **🧮 Kalibrasyon ve Birleştirme:** Dark / flat / bias düzeltmesi ve yıldız hizalamalı (yalnızca öteleme) sigma-kırpmalı birleştirme.
+- **💾 Doğrusal Dışa Aktarma:** Hizalanmış veri 16-bit TIFF veya 32-bit FITS olarak kaydedilir.
 - **🔬 Uzman Paneli & JS9 Analiz Araçları:** Diyafram Fotometrisi (`Flux / SNR`), Işık Yoğunluğu Kesiti, 3B Yüzey Parlaklık Haritası, 9×9 Piksel Matrisi ve `RA/DEC` koordinat okuması.
 - **🖼️ Süper Çözünürlük & Dışa Aktarma:** `1×`, `2× HD` ve `4× Ultra` ölçekleme ile yüksek çözünürlüklü PNG/JPEG dışa aktarma.
 
@@ -60,14 +62,14 @@
 
 ## 📸 Program İçi Görüntüler / Screenshots
 
-### 1. NASA Otopilot — 3 Sütunlu Stüdyo Görünümü
+### 1. Otopilot — 3 Sütunlu Stüdyo Görünümü
 *Sol panelde veri & otopilot, ortada sabit derin uzay görüntüleyici, sağ panelde ise paletler ve ince ayar kaydırıcıları.*
 
 <div align="center">
   <img src="docs/images/screenshot-sho.png" alt="AstroChroma Otopilot Stüdyo Görünümü" width="100%" />
 </div>
 
-### 2. Uzman Paneli — NASA Pipeline & JS9 Kontrolleri
+### 2. Uzman Paneli — İşlem Hattı & JS9 Kontrolleri
 *2B Gradyan Temizliği (ABE), IRAF ZScale otomatik sınırlar, MTF & Arcsinh esnetme, LinearFit ve Richardson-Lucy PSF Deconvolution.*
 
 <div align="center">

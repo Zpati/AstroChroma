@@ -1,6 +1,6 @@
 # AstroChroma — Türkçe Kullanım Kılavuzu
 
-Bu kılavuz, **AstroChroma** masaüstü uygulamasını kullanarak ham teleskop (**FITS**) ve gece gökyüzü fotoğraflarını nasıl renklendireceğinizi, hizalayacağınızı ve netleştireceğinizi adım adım açıklar.
+Bu kılavuz, **AstroChroma** masaüstü uygulamasını kullanarak ham teleskop (**FITS**) ve gece gökyüzü fotoğraflarını nasıl kalibre edeceğinizi, birleştireceğinizi, renklendireceğinizi ve dışa aktaracağınızı adım adım açıklar.
 
 ---
 
@@ -8,7 +8,7 @@ Bu kılavuz, **AstroChroma** masaüstü uygulamasını kullanarak ham teleskop (
 
 1. [Releases (Yayınlar)](https://github.com/Zpati/AstroChroma/releases) sayfasından en güncel `AstroChroma-Portable.exe` dosyasını indirin.
 2. Kurulum gerektirmez; doğrudan çift tıklayarak çalıştırın.
-3. Uygulama açıldığında örnek olarak **Messier 8 (Denizkulağı Bulutsusu)** verisi otomatik yüklenir; böylece tüm araçları hemen deneyebilirsiniz.
+3. Sağ üstteki **`TR | EN`** anahtarından uygulama dilini istediğiniz zaman Türkçe ve İngilizce arasında değiştirebilirsiniz.
 
 ---
 
@@ -17,43 +17,44 @@ Bu kılavuz, **AstroChroma** masaüstü uygulamasını kullanarak ham teleskop (
 Sol paneldeki **01. Filtreli R/G/B veya Kamera Verisi** kutusuna dosyalarınızı sürükleyip bırakın veya tıklayarak seçin:
 
 - **FITS Dosyaları (`.fits`, `.fit`, `.fts`):**
-  - MicroObservatory (`Own.pl`) veya başka bir teleskoptan aldığınız **Kırmızı (Red)**, **Yeşil (Green)**, **Mavi (Blue)** ya da dar bant (**Hα**, **O-III**, **S-II**) dosyalarını birlikte seçebilirsiniz.
-  - AstroChroma, FITS başlıklarını okuyarak filtre türünü otomatik tanır ve yıldızları birbiriyle hizalar.
+  - Çoklu filtre (**Red**, **Green**, **Blue**, **Hα**, **O-III**, **S-II**) pozlamalarını veya 3 düzlemli RGB FITS küplerini doğrudan açabilirsiniz.
+  - `FILTER` başlığı öncelikli olarak okunur; yıldızlar otomatik hizalanır.
 - **Telefon / DSLR Fotoğrafları (`.jpg`, `.png`, `.webp`):**
-  - Renkli bir gece gökyüzü fotoğrafı yüklerseniz uygulama görüntüyü otomatik olarak **R, G, B** kanallarına ayırır ve işlemenize hazır hale getirir.
+  - Renkli gece gökyüzü fotoğrafları otomatik olarak **R, G, B** kanallarına ayrılır.
 - **Hazır Örnekler:**
   - `M8 Denizkulağı`, `M42 Avcı`, `M57 Halka`, `M51 Girdap` ve `Jüpiter` butonlarıyla dahili veri setleri arasında geçiş yapabilirsiniz.
 
 ---
 
-## 3. Çalışma Modları
+## 3. Kare Birleştirme (Stack Frames — Dark / Flat / Bias)
 
-Üst soldaki anahtardan iki farklı mod arasında geçiş yapabilirsiniz:
+Üst menüdeki **Kare Birleştir** butonuna tıklayarak birden fazla ham **FITS** karesini birleştirebilirsiniz:
 
-### A) Otopilot Modu (Hızlı & Kolay)
-Yeni başlayanlar ve tek tıkla sonuç almak isteyenler için idealdir:
-1. **Tek Tık NASA Otopilot Kalibrasyonu** butonuna basın; arka plan, kontrast ve renk dengesi otomatik optimize edilir.
-2. **02. Gerçek SPCC & Gaz Paletleri** bölümünden istediğiniz görünümü seçin:
-   - **Doğal Gerçek Renk:** Optik RGB ve gerçek yıldız renkleri.
-   - **Hubble Paleti (SHO):** Klasik altın-amber ve turkuaz derin uzay tonları.
-   - **Dar Bant (HOO):** H-Alfa kızılı ve O-III camgöbeği.
-   - **NASA Monokrom:** IRAF ZScale tabanlı keskin siyah-beyaz görünüm.
-
-### B) Uzman Paneli (İnce Ayar & Bilimsel Kontrol)
-Görüntü işleme hattının her aşamasını manuel kontrol etmek için **Uzman Paneli** sekmesine geçin:
-- **2B Gradyan Temizliği (ABE):** Işık kirliliğini ve köşe kararmalarını (vinyet) temizler.
-- **IRAF ZScale Otomatik Sınırlar:** Zayıf bulutsu detaylarını kaybetmeden dinamik aralığı ayarlar.
-- **MTF & Arcsinh Esnetme:** `ARCSINH`, `LOG`, `SQRT` veya `LINEAR` eğrileriyle orta ton dengesini (`m`) ve dinamik aralığı (`Q`) belirleyin.
-- **Yıldız Beyaz Dengesi (LinearFit) & RL PSF Deconvolution:** Yıldız renklerini dengeler ve Richardson-Lucy algoritmasıyla ince yapıları netleştirir.
-- **NASA SPCC Doğrulama Raporu:** Renk kalibrasyonu ve sinyal-gürültü oranı (**SNR**) özetini görüntüler.
+1. **Light (Ana) Kareler:** Birleştirilecek FITS pozlamalarını ekleyin.
+2. **Dark / Flat / Bias Kareleri (İsteğe bağlı):** Sensör gürültüsü, sıcak piksel ve vinyet düzeltmesi için kalibrasyon karelerini ekleyin.
+3. Uygulama yıldızları öteleme (translation) bazında hizalayıp sigma-kırpmalı (sigma-clipping) birleştirme yapar ve sonucu doğrudan stüdyoya yükler.
 
 ---
 
-## 4. Görüntü İnceleme ve Dışa Aktarma
+## 4. Çalışma Modları ve Renklendirme
 
-- **Üst Araç Çubuğu:**
-  - **Önce / Sonra:** İşlenmemiş ham veri ile işlenmiş görüntüyü yan yana/bölünmüş ekranda karşılaştırın.
-  - **Ölçüm Halkası & Analiz:** Görüntü üzerinde imleci gezdirerek `RA / DEC` koordinatlarını ve piksel `ADU` değerlerini okuyun.
-  - **Yakınlaştırma:** `1:1`, `Sığdır` ve `+ / -` butonlarıyla detayı inceleyin.
-- **Teleskop Kataloğu & Own.pl Rehberi:** Üst menüden kendi gerçek teleskop pozlamalarınızı nasıl isteyeceğinizi öğrenebilirsiniz.
-- **Yüksek Kalite İndir:** Sağ üstteki **Yüksek Kalite İndir** butonuna tıklayarak sonucunuzu PNG/JPEG formatında bilgisayarınıza kaydedin.
+### A) Otopilot Modu
+1. **Tek Tık NASA Otopilot Kalibrasyonu** butonuna basın; arka plan, kontrast ve yıldız beyaz dengesi otomatik ayarlanır.
+2. Sağ panelden palet seçin:
+   - **Doğal Gerçek Renk (RGB):** Optik RGB ve gerçek yıldız renkleri.
+   - **Hubble Paleti (SHO):** `S-II → R`, `Hα → G`, `O-III → B`.
+   - **Dar Bant (HOO):** `Hα → R`, `O-III → G/B`.
+   - **NASA Monokrom:** IRAF ZScale siyah-beyaz.
+   - *Not: Tek siyah-beyaz kare modunda uygulanan renkler parlaklık ve yapıya dayalı **yapay renk** modelidir.*
+
+### B) Uzman Paneli & Analiz Araçları
+- **2B Gradyan Temizliği (ABE), IRAF ZScale, MTF & Arcsinh Esnetme, LinearFit ve Richardson-Lucy PSF Deconvolution** ile tüm işlem hattını manuel kontrol edebilirsiniz.
+- **Analiz Menüsü:** Diyafram Fotometrisi (`Flux / SNR`), Işık Yoğunluğu Kesiti, 3B Yüzey Parlaklık Haritası, 9×9 Piksel Matrisi ve **Renk Dengesi Raporu (tahmini)**.
+
+---
+
+## 5. Dışa Aktarma
+
+Sağ üstteki **Yüksek Kalite İndir** butonuna tıklayarak iki farklı formatta kayıt alabilirsiniz:
+- **Görsel Çıktı (PNG / JPEG):** Ekrandaki tüm renk, germe ve süper çözünürlük (`1×`, `2× HD`, `4× Ultra`) ayarlarıyla.
+- **Doğrusal Bilimsel Çıktı (16-bit TIFF / 32-bit FITS):** Görünüm ayarları uygulanmamış, yalnızca hizalanmış ham/doğrusal veri olarak (PixInsight, Siril vb. yazılımlarda ileri işleme için).

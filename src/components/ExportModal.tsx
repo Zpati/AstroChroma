@@ -2,8 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Download, Copy, Check, X, Sparkles } from 'lucide-react';
 import { ProcessedImageData } from '../utils/astro-processing';
 import { ImageChannelData, ColorSettings } from '../types/astronomy';
+import { encodeTIFF16, encodeFITS32 } from '../utils/export-linear';
 
 interface ExportModalProps {
+  getLinearPlanes: () => { planes: Float32Array[]; width: number; height: number } | null;
   isOpen: boolean;
   onClose: () => void;
   processed: ProcessedImageData | null;
@@ -19,6 +21,7 @@ interface ExportModalProps {
 type PlaquePresetType = 'phone' | 'ownpl' | 'dslr' | 'custom';
 
 export const ExportModal: React.FC<ExportModalProps> = ({
+  getLinearPlanes,
   isOpen,
   onClose,
   processed,
@@ -119,6 +122,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       setEquipmentText('Teleskop + DSLR / Astro Kamera');
       setFilterText(getDefaultFilterLine());
     }
+  };
+
+  const downloadLinear = (kind: 'tif' | 'fits') => {
+    const linear = getLinearPlanes();
+    if (!linear) return;
+    const encode = kind === 'tif' ? encodeTIFF16 : encodeFITS32;
+    const bytes = encode(linear.planes, linear.width, linear.height);
+    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/octet-stream' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(targetName.trim() || 'astrochroma').replace(/[^\p{L}\p{N}_-]+/gu, '_')}_linear.${kind}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
 
   const canExport2x = (processed?.width || 650) * 2 <= 3200;
@@ -560,6 +576,23 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     : `Download Image (${format.toUpperCase()})`}
                 </span>
               </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                {(['tif', 'fits'] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    onClick={() => downloadLinear(kind)}
+                    className="py-2 text-[11px] font-semibold text-cyan-200 border border-cyan-500/40 hover:border-cyan-300 rounded-lg cursor-pointer"
+                  >
+                    {kind === 'tif' ? '16-bit TIFF' : 'FITS 32-bit'} ({lang === 'tr' ? 'doğrusal' : 'linear'})
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-slate-500">
+                {lang === 'tr'
+                  ? 'Doğrusal dosyalar: hizalanmış ham veri; esnetme, palet ve renk ayarları uygulanmaz.'
+                  : 'Linear files: aligned data without stretch, palette or color adjustments.'}
+              </p>
 
               <button
                 onClick={handleCopy}

@@ -8,6 +8,7 @@ interface StudioHeaderProps {
   onOpenGuide: () => void;
   onOpenFitsHeader: () => void;
   onExport: () => void;
+  onOpenStack: () => void;
   hasImage: boolean;
   lang: 'tr' | 'en';
   onLangChange: (lang: 'tr' | 'en') => void;
@@ -20,6 +21,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
   onOpenGuide,
   onOpenFitsHeader,
   onExport,
+  onOpenStack,
   hasImage,
   lang,
   onLangChange,
@@ -115,6 +117,13 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
             EN
           </button>
         </div>
+
+        <button
+          onClick={onOpenStack}
+          className="px-3 py-2 text-xs font-semibold text-cyan-200 border border-cyan-500/40 hover:border-cyan-300 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          {isEn ? 'Stack Frames' : 'Kare Birleştir'}
+        </button>
 
         <button
           onClick={onExport}

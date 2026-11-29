@@ -101,19 +101,27 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
   }> = [
     {
       id: 'natural_rgb',
-      title: isEn ? 'Natural True Color' : 'Doğal Gerçek Renk',
-      subtitle: isEn ? 'Optical RGB & true star colors' : 'Optik RGB ve gerçek yıldız renkleri',
+      title: isSingleChannel
+        ? isEn ? 'Artificial: Natural' : 'Yapay Renk: Doğal'
+        : isEn ? 'Natural Color' : 'Doğal Renk',
+      subtitle: isSingleChannel
+        ? isEn ? 'Assigned from brightness, not measured' : 'Parlaklığa göre atanır, ölçülmüş değildir'
+        : isEn ? 'Optical RGB composite' : 'Optik RGB birleştirme',
       swatch: 'bg-gradient-to-r from-rose-500 via-amber-200 to-sky-400',
     },
     {
       id: 'hubble_sho',
-      title: isEn ? 'Hubble Palette (SHO)' : 'Hubble Paleti (SHO)',
+      title: isSingleChannel
+        ? isEn ? 'Artificial: SHO look' : 'Yapay Renk: SHO görünümü'
+        : isEn ? 'Hubble Palette (SHO)' : 'Hubble Paleti (SHO)',
       subtitle: isEn ? 'Classic gold-amber & turquoise' : 'Klasik altın-amber ve turkuaz uzay',
       swatch: 'bg-gradient-to-r from-amber-500 via-yellow-300 to-cyan-500',
     },
     {
       id: 'narrowband_hoo',
-      title: isEn ? 'Narrowband (HOO)' : 'Dar Bant (HOO)',
+      title: isSingleChannel
+        ? isEn ? 'Artificial: HOO look' : 'Yapay Renk: HOO görünümü'
+        : isEn ? 'Narrowband (HOO)' : 'Dar Bant (HOO)',
       subtitle: isEn ? 'H-Alpha crimson & O-III cyan' : 'H-Alfa kızılı ve O-III camgöbeği',
       swatch: 'bg-gradient-to-r from-red-600 via-rose-400 to-teal-400',
     },
@@ -470,7 +478,7 @@ export const AmateurStudioPanel: React.FC<AmateurStudioPanelProps> = ({
             className="w-full py-2 px-3 bg-[#080B11] hover:bg-slate-800/80 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
             <Activity className="w-3.5 h-3.5 shrink-0" />
-            <span>{isEn ? 'NASA SPCC Verification Report' : 'NASA SPCC Doğrulama Raporu'}</span>
+            <span>{isEn ? 'Color Balance Report (estimate)' : 'Renk Dengesi Raporu (tahmini)'}</span>
           </button>
         )}
       </section>

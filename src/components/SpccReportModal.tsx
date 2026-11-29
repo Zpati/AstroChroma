@@ -115,7 +115,7 @@ export const SpccReportModal: React.FC<SpccReportModalProps> = ({
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-800 bg-[#0F141F]">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-white truncate">
-              NASA SPCC (Spektrofotometrik Renk Kalibrasyonu) Doğrulama Raporu
+              Renk Dengesi Raporu (görüntüden tahmin, katalog kalibrasyonu değildir)
             </h2>
             <p className="text-xs text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-2">
               <span className="text-cyan-300">{report.objectName}</span>

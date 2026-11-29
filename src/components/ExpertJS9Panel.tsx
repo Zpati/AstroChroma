@@ -263,7 +263,7 @@ export const ExpertJS9Panel: React.FC<ExpertJS9PanelProps> = ({
               className="w-full py-2 px-3 bg-[#080B11] hover:bg-slate-800/80 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <Activity className="w-3.5 h-3.5 shrink-0" />
-              <span>NASA SPCC Doğrulama Raporu</span>
+              <span>Renk Dengesi Raporu (tahmini)</span>
             </button>
           )}
 

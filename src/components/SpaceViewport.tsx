@@ -617,7 +617,7 @@ export const SpaceViewport: React.FC<SpaceViewportProps> = ({
                     }}
                     className="w-full text-left px-3 py-2 border-t border-slate-800 text-cyan-300 font-medium hover:bg-slate-800 cursor-pointer"
                   >
-                    {isEn ? 'NASA SPCC Verification Report' : 'NASA SPCC Doğrulama Raporu'}
+                    {isEn ? 'Color Balance Report (estimate)' : 'Renk Dengesi Raporu (tahmini)'}
                   </button>
                 )}
               </div>
