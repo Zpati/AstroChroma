@@ -606,10 +606,14 @@ export default function App() {
         setBChannel(null);
         setLumChannel(null);
         applyAutoFITS(single, null, null);
-        // Open directly in Siyah-Beyaz Renklendirme workspace with crisp NASA ZScale
+        // Otomatik mod: derin uzay FITS dogrudan yapay renkle, diger gorseller siyah-beyaz acilir
         setActiveColormap('rgb');
         setWorkspaceMode('monochrome');
-        setSettings((prev) => ({ ...prev, forceSingleMono: true, paletteMode: 'monochrome_zscale' }));
+        setSettings((prev) => ({
+          ...prev,
+          forceSingleMono: true,
+          paletteMode: (prev.faintBoost ?? 0) > 0 ? 'natural_rgb' : 'monochrome_zscale',
+        }));
       } else {
         // Multi-file upload (R, G, B or narrowband SHO/HOO)
         if (loaded.length >= 3 && loaded.every((x) => x.filter === 'Red')) {
