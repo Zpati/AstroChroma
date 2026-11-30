@@ -582,6 +582,7 @@ function upscaleLanczos3AntiRinging(
 // Hot-Pixel / ABE / RL-Deconv / Lanczos-3 recomputation during slider drags)
 // ============================================================================
 import { buildFaintMap, sampleFaint, faintScale, starColorGains, fitSkySurface, FaintMap } from './faint-signal';
+import { removeEdgeGlow, denoiseFaint } from './mono-cleanup';
 import { removeSensorDefects } from './cosmetic';
 
 interface PreprocessCache {
@@ -793,6 +794,8 @@ export function effectiveUpscale(width: number, height: number, requested: numbe
  * Cached Anti-Ringing Lanczos-3 Super-Resolution (1x / 2x / 4x) ->
  * LUT-Accelerated MTF/Arcsinh Stretch -> Optimized Gigapixel Restoration.
  */
+const MONO_SKY_FLOOR = 0.038;
+
 export function processAstronomicalImage(
   rChannel: ImageChannelData,
   gChannel: ImageChannelData,
@@ -877,7 +880,7 @@ export function processAstronomicalImage(
 
   // Stage A & B Cache (Alignment, 2D ABE Extraction & LinearFit White Balance)
   const abeStr = settings.abeEnabled ? settings.abeStrength : 0;
-  const linearBaseKey = `${preprocessKey}|${abeStr.toFixed(2)}|${gAlign.dx},${gAlign.dy},${gAlign.angle}|${bAlign.dx},${bAlign.dy},${bAlign.angle}|${settings.rBgOffset},${settings.gBgOffset},${settings.bBgOffset}|${settings.linearFitBalance}|${(settings.faintBoost ?? 0) > 0}`;
+  const linearBaseKey = `${preprocessKey}|${settings.monoProfile ?? ''}|${abeStr.toFixed(2)}|${gAlign.dx},${gAlign.dy},${gAlign.angle}|${bAlign.dx},${bAlign.dy},${bAlign.angle}|${settings.rBgOffset},${settings.gBgOffset},${settings.bBgOffset}|${settings.linearFitBalance}|${(settings.faintBoost ?? 0) > 0}`;
   const deepSky = !isSingleMono && (settings.faintBoost ?? 0) > 0;
   // Tek kanal FITS: gradyan galaksi sinyalinden buyuk olabilir, gokyuzu polinomla tamamen cikar
   const monoSkyFit = isSingleMono && settings.abeEnabled && (settings.faintBoost ?? 0) > 0;
@@ -900,6 +903,9 @@ export function processAstronomicalImage(
     const borderMask = new Uint8Array(numPixels);
     const edgeMargin = Math.max(2, Math.round(Math.min(width, height) * 0.016));
     const skyFit = monoSkyFit ? fitSkySurface(rData, width, height, edgeMargin) : null;
+    const compact = ['galaxy', 'cluster', 'planetary'].includes(settings.monoProfile ?? '');
+    if (skyFit && compact) removeEdgeGlow(rData, skyFit.model, width, height);
+    const cleanMono = skyFit ? denoiseFaint(rData, skyFit.model, width, height, skyFit.sigma) : null;
 
     for (let y = 0; y < height; y++) {
       const rowOffset = y * width;
@@ -929,7 +935,9 @@ export function processAstronomicalImage(
           : abeGridR
           ? sample2DBackground(abeGridR, width, height, x, y) * abeStr
           : skyR;
-        rLin[idx] = Math.max(0, rOrig - localBgR - settings.rBgOffset);
+        rLin[idx] = cleanMono
+          ? Math.max(0, cleanMono[idx] - settings.rBgOffset)
+          : Math.max(0, rOrig - localBgR - settings.rBgOffset);
 
         if (!isSingleMono) {
           const gxRot = dxCenter * cosG - dyCenter * sinG + halfW - gAlign.dx;
@@ -1119,7 +1127,7 @@ export function processAstronomicalImage(
   const skyAlreadyRemoved = settings.abeEnabled || settings.autoSkyNeutralize;
   // Sky-fitted mono: sky sits at zero, so black clips the noise floor and white follows the object peak
   const effectiveBlack = monoFaint
-    ? settings.blackPoint + monoSigma * 1.5
+    ? settings.blackPoint + monoSigma * 0.4
     : skyAlreadyRemoved
     ? settings.blackPoint
     : settings.zscaleEnabled
@@ -1536,6 +1544,13 @@ export function processAstronomicalImage(
             bOut *= lRatio;
           }
         }
+      }
+
+      // Tek kanal FITS: gokyuzu simsiyah kirpilmasin, notr koyu gri kalsin
+      if (monoFaint) {
+        rOut = MONO_SKY_FLOOR + (1 - MONO_SKY_FLOOR) * Math.max(0, rOut);
+        gOut = MONO_SKY_FLOOR + (1 - MONO_SKY_FLOOR) * Math.max(0, gOut);
+        bOut = MONO_SKY_FLOOR + (1 - MONO_SKY_FLOOR) * Math.max(0, bOut);
       }
 
       rFloat[idx] = rOut < 0 ? 0 : rOut > 1 ? 1 : rOut;
